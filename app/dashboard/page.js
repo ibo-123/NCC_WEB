@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, CalendarCheck, Flame, Lightbulb, Radio, Star, Trophy, Users } from "lucide-react";
 import { PlatformShell } from "@/components/layout/PlatformShell.js";
@@ -12,12 +13,40 @@ import { WeeklyBarChart } from "@/components/charts/WeeklyBarChart.js";
 import { TopicDonutChart } from "@/components/charts/TopicDonutChart.js";
 import { ActivityHeatmap } from "@/components/charts/ActivityHeatmap.js";
 import { usePlatform } from "@/components/providers/PlatformProvider.js";
-import { formatDateTime, formatShortDate, statusToTone } from "@/lib/status.js";
+import { formatDateTime, formatRelativeTime, formatShortDate, statusToTone } from "@/lib/status.js";
 
 const TOPIC_COLORS = ["#4eb8ef", "#303664", "#e87ab8", "#34d399", "#7aa0e8"];
 
 export default function StudentDashboardPage() {
-  const { store, hydrated, currentUser, currentTeam } = usePlatform();
+  const { store, hydrated, currentUser, currentTeam, refreshStreak } = usePlatform();
+  const [now, setNow] = useState(() => Date.now());
+  const [streakRefreshing, setStreakRefreshing] = useState(false);
+
+  useEffect(() => {
+    if (!hydrated) return undefined;
+    let cancelled = false;
+    async function softRefresh() {
+      setStreakRefreshing(true);
+      try {
+        await refreshStreak({ force: false });
+        if (!cancelled) setNow(Date.now());
+      } finally {
+        if (!cancelled) setStreakRefreshing(false);
+      }
+    }
+    softRefresh();
+    const tick = setInterval(() => setNow(Date.now()), 30_000);
+    return () => {
+      cancelled = true;
+      clearInterval(tick);
+    };
+  }, [hydrated, refreshStreak]);
+
+  const streakSyncedLabel = formatRelativeTime(store.streakMeta?.syncedAt, now);
+  const todayHeat = store.heatmapIndividual?.length
+    ? store.heatmapIndividual[store.heatmapIndividual.length - 1]
+    : null;
+  const qualifiedToday = Number(todayHeat?.count ?? 0) > 0;
 
   const openSession = store.attendanceSessions.find((s) => !s.closedAt);
   const publishedAnnouncements = store.announcements.filter((a) => a.status === "published").slice(0, 3);
@@ -105,7 +134,15 @@ export default function StudentDashboardPage() {
               icon={Flame}
               label="Individual Streak"
               value={`${store.individualStreak?.current ?? 0} days`}
-              hint={`Best ${store.individualStreak?.longest ?? 0}d`}
+              hint={
+                streakRefreshing
+                  ? "Syncing…"
+                  : qualifiedToday
+                    ? `Live · best ${store.individualStreak?.longest ?? 0}d`
+                    : store.streakMeta?.handle
+                      ? `Best ${store.individualStreak?.longest ?? 0}d · ${store.streakMeta.handle}`
+                      : `Best ${store.individualStreak?.longest ?? 0}d`
+              }
               trend={(store.individualStreak?.current ?? 0) > 0 ? "up" : undefined}
               href="/streak"
             />
@@ -193,8 +230,18 @@ export default function StudentDashboardPage() {
               <div className="rounded-[3px] border border-border bg-sunken px-3.5 py-2.5 text-xs text-fg-2">
                 {currentTeam ? (
                   <span>
-                    Team <strong className="text-fg">{currentTeam.name}</strong> ·{" "}
-                    <strong className="text-fg">{currentTeam.streak?.current ?? 0}d</strong> group streak
+                    Team{" "}
+                    <strong className="text-fg">
+                      {store.teamStreak?.teamName || currentTeam.name}
+                    </strong>{" "}
+                    ·{" "}
+                    <strong className="text-fg">
+                      {store.teamStreak?.current ?? currentTeam.streak?.current ?? 0}d
+                    </strong>{" "}
+                    group streak
+                    {store.teamStreak?.activeDays != null ? (
+                      <span className="text-muted"> · {store.teamStreak.activeDays} active days</span>
+                    ) : null}
                   </span>
                 ) : (
                   <span>No active team joined yet — join or create one on My team.</span>
@@ -256,11 +303,29 @@ export default function StudentDashboardPage() {
             <Card className="flex flex-col justify-between gap-3">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="m-0 text-base font-semibold">Qualifying Activity (18 Weeks)</h2>
-                <Link href="/streak" className="text-xs font-semibold text-primary">
-                  Team &amp; Individual streaks
-                </Link>
+                <div className="flex items-center gap-2">
+                  {streakSyncedLabel ? (
+                    <span className="font-mono text-[11px] tabular-nums text-muted">
+                      {streakRefreshing ? "Refreshing…" : `Updated ${streakSyncedLabel}`}
+                    </span>
+                  ) : null}
+                  <Link href="/streak" className="text-xs font-semibold text-primary">
+                    Team &amp; Individual streaks
+                  </Link>
+                </div>
               </div>
-              <ActivityHeatmap cells={store.heatmapIndividual} />
+              <ActivityHeatmap
+                key={`dash-heat-${store.streakMeta?.syncedAt ?? "0"}`}
+                cells={store.heatmapIndividual ?? []}
+                loading={streakRefreshing && !(store.heatmapIndividual?.length > 0)}
+                caption={
+                  store.individualStreak?.activeDays != null
+                    ? `${store.individualStreak.activeDays} active days · current ${store.individualStreak.current ?? 0}d streak${
+                        qualifiedToday ? " · qualified today" : ""
+                      }`
+                    : undefined
+                }
+              />
             </Card>
           </section>
 

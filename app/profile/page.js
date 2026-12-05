@@ -13,28 +13,43 @@ import { usePlatform } from "@/components/providers/PlatformProvider.js";
 import { formatShortDate, statusToTone } from "@/lib/status.js";
 
 export default function ProfilePage() {
-  const { currentUser, currentTeam, updateHandles } = usePlatform();
+  const { currentUser, currentTeam, updateHandles, hydrated } = usePlatform();
 
-  const [codeforces, setCodeforces] = useState(currentUser?.handles?.codeforces ?? "");
-  const [leetcode, setLeetcode] = useState(currentUser?.handles?.leetcode ?? "");
+  const [codeforces, setCodeforces] = useState("");
+  const [leetcode, setLeetcode] = useState("");
+  const [dirty, setDirty] = useState(false);
   const [fieldErrors, setFieldErrors] = useState({});
   const [savedBanner, setSavedBanner] = useState(false);
+  const [saving, setSaving] = useState(false);
 
+  // Only sync server values into the form when the user is not mid-edit.
   useEffect(() => {
-    setCodeforces(currentUser?.handles?.codeforces ?? "");
-    setLeetcode(currentUser?.handles?.leetcode ?? "");
-  }, [currentUser?.id, currentUser?.handles?.codeforces, currentUser?.handles?.leetcode]);
+    if (!hydrated || !currentUser || dirty) return;
+    setCodeforces(currentUser.handles?.codeforces ?? "");
+    setLeetcode(currentUser.handles?.leetcode ?? "");
+  }, [hydrated, currentUser, dirty]);
 
   async function handleSave(e) {
     e.preventDefault();
+    if (!hydrated || !currentUser) return;
     setSavedBanner(false);
-    const res = await updateHandles({ codeforces, leetcode });
-    if (!res.ok) {
-      setFieldErrors(res.fieldErrors ?? {});
-      return;
+    setSaving(true);
+    try {
+      const res = await updateHandles({ codeforces, leetcode });
+      if (!res.ok) {
+        setFieldErrors(res.fieldErrors ?? {});
+        return;
+      }
+      if (res.handles) {
+        setCodeforces(res.handles.codeforces ?? "");
+        setLeetcode(res.handles.leetcode ?? "");
+      }
+      setDirty(false);
+      setFieldErrors({});
+      setSavedBanner(true);
+    } finally {
+      setSaving(false);
     }
-    setFieldErrors({});
-    setSavedBanner(true);
   }
 
   return (
@@ -46,6 +61,12 @@ export default function ProfilePage() {
         title="Profile & Linked Handles"
         description="Manage your Codeforces and LeetCode usernames used across provisional checks and contest standings."
       />
+
+      {!hydrated ? (
+        <Callout tone="warn" className="mb-4">
+          Loading your profile…
+        </Callout>
+      ) : null}
 
       <div className="grid gap-4 lg:grid-cols-[1fr_1.2fr]">
         <Card className="flex flex-col gap-4">
@@ -91,7 +112,7 @@ export default function ProfilePage() {
 
           {savedBanner ? (
             <Callout tone="ok" className="mb-4">
-              Your linked handles have been updated.
+              Your linked handles have been updated. Open My streak and sync to refresh activity.
             </Callout>
           ) : null}
 
@@ -99,25 +120,33 @@ export default function ProfilePage() {
             <Field
               label="Codeforces handle"
               value={codeforces}
-              onChange={(e) => setCodeforces(e.target.value)}
+              onChange={(e) => {
+                setDirty(true);
+                setCodeforces(e.target.value);
+              }}
               error={fieldErrors.codeforces}
               hint="Required for provisional solve checks and Codeforces contest standings."
-              placeholder="e.g. ibrahimkediramdela2211"
+              placeholder="e.g. seid11"
+              disabled={!hydrated || !currentUser || saving}
             />
 
             <Field
               label="LeetCode handle"
               value={leetcode}
-              onChange={(e) => setLeetcode(e.target.value)}
+              onChange={(e) => {
+                setDirty(true);
+                setLeetcode(e.target.value);
+              }}
               error={fieldErrors.leetcode}
               hint="Optional profile reference. LeetCode automated checks are unavailable in v1."
               placeholder="e.g. ibro_man"
+              disabled={!hydrated || !currentUser || saving}
             />
 
             <div>
-              <Button type="submit">
+              <Button type="submit" disabled={!hydrated || !currentUser || saving}>
                 <Save aria-hidden="true" size={15} />
-                Save handles
+                {saving ? "Saving…" : "Save handles"}
               </Button>
             </div>
           </form>

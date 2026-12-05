@@ -28,7 +28,7 @@ export function applyTestEnv(overrides = {}) {
     TWOFA_ENCRYPTION_KEY: twofaKey,
     REGISTRATION_MODE: "open",
     RESTRICTED_CONTACT_EMAIL: "dsa-heads@ncc.edu",
-    STREAK_QUALIFYING_TYPES: "problem_solved,attendance,contest_result,team_contest_result",
+    STREAK_QUALIFYING_TYPES: "problem_solved,attendance",
   };
 
   for (const [k, v] of Object.entries({ ...defaults, ...overrides })) {

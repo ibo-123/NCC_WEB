@@ -36,6 +36,8 @@ function createEmptyStore() {
     heatmapIndividual: [],
     heatmapTeam: [],
     individualStreak: { current: 0, longest: 0, activeDays: 0 },
+    teamStreak: null,
+    streakMeta: { handle: null, syncedAt: null, sync: null, enabled: false },
   };
 }
 
@@ -419,6 +421,21 @@ export function PlatformProvider({ children }) {
       heatmapIndividual: streakData?.individual?.cells ?? [],
       heatmapTeam: streakData?.team?.cells ?? [],
       individualStreak: streakData?.individual ?? { current: 0, longest: 0, activeDays: 0 },
+      teamStreak: streakData?.team
+        ? {
+            teamId: streakData.team.teamId,
+            teamName: streakData.team.teamName,
+            current: streakData.team.current ?? 0,
+            longest: streakData.team.longest ?? 0,
+            activeDays: streakData.team.activeDays ?? 0,
+          }
+        : null,
+      streakMeta: {
+        handle: streakData?.handle ?? streakData?.sync?.handle ?? user?.handles?.codeforces ?? null,
+        syncedAt: streakData?.syncedAt ?? null,
+        sync: streakData?.sync ?? null,
+        enabled: Boolean(streakData?.enabled),
+      },
     });
     setHydrated(true);
     return studentUser;
@@ -580,6 +597,80 @@ export function PlatformProvider({ children }) {
     [login, pushToast],
   );
 
+  const applyStreakPayload = useCallback((streakData, teamFromStreak = null) => {
+    if (!streakData?.enabled) {
+      setStore((prev) => ({
+        ...prev,
+        heatmapIndividual: [],
+        heatmapTeam: [],
+        individualStreak: { current: 0, longest: 0, activeDays: 0 },
+        teamStreak: null,
+        streakMeta: { handle: null, syncedAt: null, sync: null, enabled: false },
+      }));
+      return;
+    }
+    setStore((prev) => {
+      const liveTeam = streakData.team
+        ? {
+            teamId: streakData.team.teamId,
+            teamName: streakData.team.teamName,
+            current: streakData.team.current ?? 0,
+            longest: streakData.team.longest ?? 0,
+            activeDays: streakData.team.activeDays ?? 0,
+          }
+        : null;
+      const next = {
+        ...prev,
+        heatmapIndividual: streakData.individual?.cells ?? [],
+        heatmapTeam: streakData.team?.cells ?? [],
+        individualStreak: streakData.individual ?? { current: 0, longest: 0, activeDays: 0 },
+        teamStreak: liveTeam,
+        streakMeta: {
+          handle: streakData.handle ?? streakData.sync?.handle ?? null,
+          syncedAt: streakData.syncedAt ?? new Date().toISOString(),
+          sync: streakData.sync ?? null,
+          enabled: true,
+        },
+      };
+      // Keep the visible profile handle aligned with what streak just synced.
+      if (next.streakMeta.handle && prev.currentUserId) {
+        next.users = prev.users.map((u) =>
+          u.id === prev.currentUserId
+            ? { ...u, handles: { ...u.handles, codeforces: next.streakMeta.handle } }
+            : u,
+        );
+      }
+      const teamUpdate = teamFromStreak || liveTeam;
+      if (teamUpdate && prev.teams?.length) {
+        next.teams = prev.teams.map((t) =>
+          t.id === teamUpdate.teamId
+            ? {
+                ...t,
+                streak: {
+                  current: teamUpdate.current ?? 0,
+                  longest: teamUpdate.longest ?? 0,
+                },
+              }
+            : t,
+        );
+      }
+      return next;
+    });
+  }, []);
+
+  const refreshStreak = useCallback(
+    async ({ force = false } = {}) => {
+      const url = force ? "/api/streak/me?refresh=1" : "/api/streak/me";
+      const res = await apiFetch(url);
+      if (!res.ok) {
+        return { ok: false, error: res.error?.message ?? "Unable to refresh streak." };
+      }
+      applyStreakPayload(res.data, res.data?.team ?? null);
+      return { ok: true, data: res.data };
+    },
+    [applyStreakPayload],
+  );
+
   const updateHandles = useCallback(
     async ({ codeforces, leetcode }) => {
       const res = await apiFetch("/api/users/me/handles", {
@@ -589,15 +680,31 @@ export function PlatformProvider({ children }) {
       if (!res.ok) {
         return {
           ok: false,
-          error: res.error.message,
-          fieldErrors: res.error.fields,
+          error: res.error?.message ?? "Unable to update handles.",
+          fieldErrors: res.error?.fields ?? {},
         };
       }
+
+      const savedHandles = res.data?.handles ?? {
+        codeforces: codeforces?.trim() || null,
+        leetcode: leetcode?.trim() || null,
+      };
+
+      // Apply canonical handles immediately so the profile form converts before hydrate finishes.
+      setStore((prev) => ({
+        ...prev,
+        users: prev.users.map((u) =>
+          u.id === prev.currentUserId ? { ...u, handles: { ...u.handles, ...savedHandles } } : u,
+        ),
+      }));
+
       await hydrate();
-      pushToast("ok", "Linked handles updated", "Changes saved to your profile.");
-      return { ok: true };
+      // Force a fresh Codeforces pull so /streak reflects the newly linked handle.
+      await refreshStreak({ force: true });
+      pushToast("ok", "Linked handles updated", "Profile and streak synced to your Codeforces handle.");
+      return { ok: true, handles: savedHandles };
     },
-    [hydrate, pushToast],
+    [hydrate, pushToast, refreshStreak],
   );
 
   // ---- Student Actions ----
@@ -1176,6 +1283,7 @@ export function PlatformProvider({ children }) {
       logout,
       switchRoleQuick,
       updateHandles,
+      refreshStreak,
       checkInAttendance,
       verifyProblem,
       createTeam,
@@ -1220,6 +1328,7 @@ export function PlatformProvider({ children }) {
       logout,
       switchRoleQuick,
       updateHandles,
+      refreshStreak,
       checkInAttendance,
       verifyProblem,
       createTeam,

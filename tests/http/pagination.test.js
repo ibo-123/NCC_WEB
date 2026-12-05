@@ -11,6 +11,7 @@ describe("parsePagination", () => {
   it("parses values and computes skip", () => {
     expect(parsePagination(q("page=3&limit=10"))).toEqual({ page: 3, limit: 10, skip: 20 });
     expect(parsePagination(q("limit=50"))).toMatchObject({ limit: 50 });
+    expect(parsePagination(q("limit=100"))).toMatchObject({ limit: 100 });
     expect(parsePagination(q("limit=1"))).toMatchObject({ limit: 1 });
   });
 
@@ -28,7 +29,7 @@ describe("parsePagination", () => {
     ["page=", "page"],
     ["page=99999999999", "page"],
     ["limit=0", "limit"],
-    ["limit=51", "limit"],
+    ["limit=101", "limit"],
     ["limit=-5", "limit"],
     ["limit=ten", "limit"],
     ["limit=", "limit"],
@@ -46,7 +47,7 @@ describe("parsePagination", () => {
 
   it("reports both fields when both are invalid", () => {
     try {
-      parsePagination(q("page=0&limit=99"));
+      parsePagination(q("page=0&limit=101"));
       expect.unreachable();
     } catch (e) {
       expect(Object.keys(e.fields).sort()).toEqual(["limit", "page"]);

@@ -16,6 +16,7 @@ import { formatShortDate } from "@/lib/status.js";
 
 export default function TeamsPage() {
   const {
+    store,
     currentUser,
     currentTeam,
     createTeam,
@@ -25,6 +26,12 @@ export default function TeamsPage() {
     transferCaptaincy,
     disbandTeam,
   } = usePlatform();
+
+  const liveTeamStreak = store.teamStreak;
+  const teamStreakCurrent = liveTeamStreak?.current ?? currentTeam?.streak?.current ?? 0;
+  const teamStreakLongest = liveTeamStreak?.longest ?? currentTeam?.streak?.longest ?? 0;
+  const teamActiveDays =
+    liveTeamStreak?.activeDays ?? (store.heatmapTeam ?? []).filter((c) => Number(c.count) > 0).length;
 
   const [teamName, setTeamName] = useState("");
   const [inviteInput, setInviteInput] = useState("");
@@ -157,7 +164,7 @@ export default function TeamsPage() {
         </div>
       ) : (
         <>
-          <section className="grid gap-4 sm:grid-cols-3">
+          <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <Stat
               label="Team Name"
               value={currentTeam.name}
@@ -167,6 +174,13 @@ export default function TeamsPage() {
               label="Roster Capacity"
               value={`${currentTeam.members.length} / ${currentTeam.maxMembers}`}
               hint={`${currentTeam.maxMembers - currentTeam.members.length} open slot(s)`}
+            />
+            <Stat
+              label="Team Streak"
+              value={`${teamStreakCurrent} days`}
+              hint={`Best ${teamStreakLongest}d · ${teamActiveDays} active`}
+              trend={teamStreakCurrent > 0 ? "up" : undefined}
+              href="/team-streak"
             />
             <Card className="flex flex-col justify-between gap-2">
               <div className="text-xs font-semibold tracking-wider text-muted uppercase">Invite Code</div>

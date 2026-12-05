@@ -105,7 +105,7 @@ async function seed() {
     {
       name: "Ibrahim Kedir",
       email: "ibrahim.kedir@ncc.edu",
-      handles: { codeforces: "ibrahimkediramdela2211", leetcode: "ibro_man" },
+      handles: { codeforces: "Seid11", leetcode: "ibro_man" },
       ratingCurrent: 4.27,
     },
     {
@@ -534,7 +534,7 @@ async function seed() {
     [users.meron, "meron_b", 3, 1104, 510],
     [users.dawit, "dawit_h", 4, 980, 640],
     [users.sara, "sara_m", 5, 940, 700],
-    [users.ibrahim, "ibrahimkediramdela2211", 12, 742, 1240],
+    [users.ibrahim, "Seid11", 12, 742, 1240],
     [users.liya, "liya_m", 18, 420, 1580],
   ];
   for (const [u, handle, rank, points, penalty] of con2Rows) {
@@ -546,7 +546,7 @@ async function seed() {
   }
   for (const [u, handle, rank, points, penalty] of [
     [users.hana, "hana_t", 1, 1410, 190],
-    [users.ibrahim, "ibrahimkediramdela2211", 4, 1120, 430],
+    [users.ibrahim, "Seid11", 4, 1120, 430],
     [users.yonas, "yonas_a", 5, 1090, 470],
   ]) {
     await upsertByFilter(
@@ -556,7 +556,7 @@ async function seed() {
     );
   }
   for (const [u, handle, rank, points, penalty] of [
-    [users.ibrahim, "ibrahimkediramdela2211", 1, 820, 210],
+    [users.ibrahim, "Seid11", 1, 820, 210],
     [users.hana, "hana_t", 2, 790, 180],
     [users.yonas, "yonas_a", 3, 720, 240],
     [users.meron, "meron_b", 4, 510, 300],
