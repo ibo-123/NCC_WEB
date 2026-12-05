@@ -78,6 +78,7 @@ export function ActivityHeatmap({
           >
             {cells.map((cell, i) => {
               const isSelected = selected?.date === cell.date;
+              const level = Math.max(0, Math.min(4, cell.level ?? 0));
               return (
                 <button
                   key={cell.date ?? i}
@@ -86,9 +87,9 @@ export function ActivityHeatmap({
                   onFocus={() => setSelected(cell)}
                   onClick={() => setSelected(cell)}
                   aria-label={`${cell.date}: ${cell.count} qualifying ${cell.count === 1 ? "event" : "events"}`}
-                  className="block size-3.5 cursor-pointer rounded-[2px] border border-transparent p-0 transition-transform duration-100 hover:scale-110 focus-visible:ring-1 focus-visible:ring-focus"
+                  className={`block size-3.5 cursor-pointer rounded-[2px] border border-transparent p-0 transition-transform duration-100 hover:scale-110 focus-visible:ring-1 focus-visible:ring-focus${level >= 3 ? " cf-streak-glow" : ""}`}
                   style={{
-                    background: HEAT_VARS[Math.max(0, Math.min(4, cell.level ?? 0))],
+                    background: HEAT_VARS[level],
                     borderColor: isSelected ? "var(--text)" : "transparent",
                   }}
                 />

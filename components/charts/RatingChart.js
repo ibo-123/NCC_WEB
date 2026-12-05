@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { getCodeforcesRatingStyle } from "@/lib/rating/colors.js";
 
 /**
  * Responsive SVG line chart for NCC_DSA rating history (1.00 - 5.00 scale).
@@ -71,6 +72,7 @@ export function RatingChart({ points = [] }) {
 
         {coords.map((c, i) => {
           const selected = activeIndex === i;
+          const ptColor = getCodeforcesRatingStyle(c.value).color;
           return (
             <g
               key={`${c.label}-${i}`}
@@ -84,7 +86,7 @@ export function RatingChart({ points = [] }) {
                 cx={c.x}
                 cy={c.y}
                 r={selected ? "5.5" : "3.8"}
-                fill="var(--primary)"
+                fill={ptColor}
                 stroke={selected ? "var(--surface)" : "none"}
                 strokeWidth={selected ? "2" : "0"}
               />

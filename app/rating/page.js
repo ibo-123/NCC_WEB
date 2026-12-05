@@ -14,6 +14,7 @@ import { ButtonLink } from "@/components/ui/Button.js";
 import { RatingChart } from "@/components/charts/RatingChart.js";
 import { WeeklyBarChart } from "@/components/charts/WeeklyBarChart.js";
 import { usePlatform } from "@/components/providers/PlatformProvider.js";
+import { getCodeforcesRatingStyle } from "@/lib/rating/colors.js";
 
 export default function StudentRatingPage() {
   const { store, currentUser } = usePlatform();
@@ -26,6 +27,7 @@ export default function StudentRatingPage() {
 
   const components = latest?.components ?? { problem: 4.5, contest: 4.1, attendance: 4.7 };
   const isNearThreshold = ratingVal !== null && ratingVal < 2.2;
+  const cfStyle = getCodeforcesRatingStyle(ratingVal);
 
   return (
     <PlatformShell
@@ -56,9 +58,23 @@ export default function StudentRatingPage() {
               Current Official Rating
             </span>
             <div className="mt-2 flex flex-wrap items-center gap-3">
-              <span className="text-4xl font-semibold tracking-tight tabular-nums">
+              <span
+                className="text-4xl font-semibold tracking-tight tabular-nums"
+                style={{ color: ratingVal !== null ? cfStyle.color : undefined }}
+              >
                 {ratingVal !== null ? ratingVal.toFixed(2) : "—"}
               </span>
+              {ratingVal !== null ? (
+                <span
+                  className="rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                  style={{
+                    color: cfStyle.color,
+                    border: `1px solid ${cfStyle.color}`,
+                  }}
+                >
+                  {cfStyle.label}
+                </span>
+              ) : null}
               {ratingVal !== null ? <StarRating value={ratingVal} /> : null}
             </div>
             {latest?.change !== null && latest?.change !== undefined ? (

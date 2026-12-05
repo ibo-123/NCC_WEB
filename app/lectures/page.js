@@ -80,7 +80,7 @@ export default function LecturesPage() {
                     ) : lec.state ? (
                       <Badge tone={statusToTone(lec.state)}>{lec.state}</Badge>
                     ) : (
-                      <Badge tone="published">Published</Badge>
+                      <Badge tone={statusToTone("published")}>Published</Badge>
                     )}
                     <span className="text-xs text-muted tabular-nums">{formatDateTime(lec.scheduledAt)}</span>
                   </div>

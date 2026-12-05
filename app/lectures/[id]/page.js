@@ -91,7 +91,7 @@ export default function LectureDetailPage() {
                 ) : lecture.state ? (
                   <Badge tone={statusToTone(lecture.state)}>{lecture.state}</Badge>
                 ) : (
-                  <Badge tone="published">Published</Badge>
+                  <Badge tone={statusToTone("published")}>Published</Badge>
                 )}
                 <span className="text-xs text-muted tabular-nums">
                   Scheduled {formatDateTime(lecture.scheduledAt)}

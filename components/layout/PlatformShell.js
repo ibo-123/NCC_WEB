@@ -103,7 +103,7 @@ export function PlatformShell({ mode = "student", breadcrumbs = [], children }) 
   const brand = {
     name: "NCC_DSA",
     sub: isAdminMode ? "Admin Console" : "Student Portal",
-    href: isAdminMode ? "/admin" : "/dashboard",
+    href: "/",
   };
 
   const userSummary = currentUser
@@ -165,7 +165,7 @@ export function PlatformShell({ mode = "student", breadcrumbs = [], children }) 
         type="button"
         onClick={async () => {
           await logout();
-          router.push("/login");
+          router.push("/");
         }}
         className="flex min-h-9 cursor-pointer items-center gap-2.5 rounded-[3px] border-0 bg-transparent px-2.5 py-1.5 text-left text-sm font-medium text-sidebar-fg hover:bg-sidebar-hover"
       >

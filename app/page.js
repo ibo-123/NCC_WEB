@@ -112,7 +112,7 @@ export default function HomePage() {
               <div className="flex items-center gap-3.5">
                 <Image
                   src="/brand/ncc-logo.png"
-                  alt="Night Code Club official crest"
+                  alt="Nur Coders Community official crest"
                   width={56}
                   height={56}
                   className="size-14 rounded-[4px] object-cover ring-1 ring-white/15"
@@ -293,7 +293,7 @@ export default function HomePage() {
               height={20}
               className="size-5 opacity-80 dark:invert"
             />
-            <span className="font-mono font-semibold text-fg-2">NCC_DSA · Night Code Club</span>
+            <span className="font-mono font-semibold text-fg-2">NCC_DSA · Nur Coders Community</span>
             <span aria-hidden="true">·</span>
             <span>Competitive Programming &amp; DSA Training</span>
           </div>
