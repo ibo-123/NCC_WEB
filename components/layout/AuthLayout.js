@@ -33,7 +33,7 @@ export function AuthLayout({ headline, subhead, children }) {
             <span className="font-mono leading-[1.15] font-bold tracking-tight">
               NCC_DSA
               <span className="mt-0.5 block font-mono text-[10px] font-medium tracking-[0.1em] text-[#9bb6c8] uppercase">
-                Night Code Club
+                Nur Coders Community
               </span>
             </span>
           </Link>

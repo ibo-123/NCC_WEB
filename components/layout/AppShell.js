@@ -133,11 +133,16 @@ export function AppShell({
 
   useEffect(() => {
     if (!open) return undefined;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const onKey = (event) => {
       if (event.key === "Escape") setOpen(false);
     };
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      document.removeEventListener("keydown", onKey);
+    };
   }, [open]);
 
   return (
@@ -145,9 +150,10 @@ export function AppShell({
       <aside
         id="app-nav"
         aria-label="Main navigation"
+        style={{ WebkitOverflowScrolling: "touch" }}
         className={cx(
           "flex flex-col gap-1 border-r border-border bg-sidebar px-3 py-4 text-sidebar-fg",
-          "max-[799px]:fixed max-[799px]:inset-y-0 max-[799px]:left-0 max-[799px]:z-40 max-[799px]:w-[272px] max-[799px]:transition-transform",
+          "max-[799px]:fixed max-[799px]:inset-y-0 max-[799px]:left-0 max-[799px]:z-40 max-[799px]:h-dvh max-[799px]:w-[272px] max-[799px]:overflow-y-auto max-[799px]:overscroll-y-contain max-[799px]:transition-transform",
           open ? "max-[799px]:translate-x-0" : "max-[799px]:invisible max-[799px]:-translate-x-full",
         )}
       >

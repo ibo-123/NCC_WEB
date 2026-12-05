@@ -59,10 +59,10 @@
   --lime-card-muted: #0a2740;
 
   --heat-0: #0c1828;
-  --heat-1: #0c2a42;
-  --heat-2: #155a82;
-  --heat-3: #4eb8ef;
-  --heat-4: #e87ab8;
+  --heat-1: #14532d;
+  --heat-2: #16a34a;
+  --heat-3: linear-gradient(135deg, #16a34a 0%, #22c55e 100%);
+  --heat-4: linear-gradient(135deg, #22c55e 0%, #4ade80 55%, #86efac 100%);
 
   --up: #34d399;
   --down: #fb7185;
@@ -134,10 +134,10 @@
   --lime-card-muted: #9bb6c8;
 
   --heat-0: #e2e8f0;
-  --heat-1: #b7d9ec;
-  --heat-2: #4eb8ef;
-  --heat-3: #083b5b;
-  --heat-4: #5d1c4d;
+  --heat-1: #bbf7d0;
+  --heat-2: #4ade80;
+  --heat-3: linear-gradient(135deg, #16a34a 0%, #22c55e 100%);
+  --heat-4: linear-gradient(135deg, #15803d 0%, #16a34a 55%, #22c55e 100%);
 
   --up: #047857;
   --down: #b91c1c;
@@ -262,4 +262,17 @@
   to {
     transform: rotate(360deg);
   }
+}
+
+@keyframes cf-streak-pulse {
+  0%, 100% {
+    box-shadow: 0 0 6px rgba(34, 197, 94, 0.45), 0 0 12px rgba(74, 222, 128, 0.25);
+  }
+  50% {
+    box-shadow: 0 0 10px rgba(34, 197, 94, 0.7), 0 0 18px rgba(134, 239, 172, 0.4);
+  }
+}
+
+.cf-streak-glow {
+  animation: cf-streak-pulse 2.8s ease-in-out infinite;
 }

@@ -35,7 +35,7 @@ export default function RestrictedPage() {
           />
           <div className="leading-tight">
             <span className="block font-mono text-sm font-bold tracking-tight">NCC_DSA</span>
-            <span className="block text-[11px] font-medium text-muted">Night Code Club</span>
+            <span className="block text-[11px] font-medium text-muted">Nur Coders Community</span>
           </div>
         </Link>
         <ThemeToggle />

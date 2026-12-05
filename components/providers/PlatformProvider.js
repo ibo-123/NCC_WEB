@@ -186,23 +186,23 @@ export function PlatformProvider({ children }) {
         auditRes,
       ] = await Promise.all([
         apiFetch("/api/admin/dashboard"),
-        apiFetch("/api/admin/users?limit=100"),
-        apiFetch("/api/admin/teams?limit=100"),
-        apiFetch("/api/admin/announcements?limit=100"),
-        apiFetch("/api/admin/lectures?limit=100"),
-        apiFetch("/api/admin/attendance?limit=100"),
-        apiFetch("/api/admin/contests?limit=100"),
-        apiFetch("/api/admin/topics?limit=100"),
-        apiFetch("/api/admin/problems?limit=100"),
-        apiFetch("/api/admin/progress?limit=100"),
-        apiFetch("/api/admin/rating?limit=100"),
-        apiFetch("/api/admin/audit-log?limit=100"),
+        apiFetch("/api/admin/users?limit=50"),
+        apiFetch("/api/admin/teams?limit=50"),
+        apiFetch("/api/admin/announcements?limit=50"),
+        apiFetch("/api/admin/lectures?limit=50"),
+        apiFetch("/api/admin/attendance?limit=50"),
+        apiFetch("/api/admin/contests?limit=50"),
+        apiFetch("/api/admin/topics?limit=50"),
+        apiFetch("/api/admin/problems?limit=50"),
+        apiFetch("/api/admin/progress?limit=50"),
+        apiFetch("/api/admin/rating?limit=50"),
+        apiFetch("/api/admin/audit-log?limit=50"),
       ]);
 
       const rawSessions = attRes.ok ? (attRes.data.items ?? []) : [];
       const sessionsToFetch = rawSessions.filter((s, idx) => !s.closedAt || idx < 15);
       const detailResults = await Promise.all(
-        sessionsToFetch.map((s) => apiFetch(`/api/admin/attendance/${s.id}?limit=100`)),
+        sessionsToFetch.map((s) => apiFetch(`/api/admin/attendance/${s.id}?limit=50`)),
       );
       const detailById = new Map();
       sessionsToFetch.forEach((s, idx) => {
@@ -288,19 +288,19 @@ export function PlatformProvider({ children }) {
     ] = await Promise.all([
       apiFetch("/api/dashboard"),
       apiFetch("/api/progress/me"),
-      apiFetch("/api/announcements?limit=100"),
-      apiFetch("/api/lectures?limit=100"),
-      apiFetch("/api/attendance/me?limit=100"),
-      apiFetch("/api/contests?limit=100"),
+      apiFetch("/api/announcements?limit=50"),
+      apiFetch("/api/lectures?limit=50"),
+      apiFetch("/api/attendance/me?limit=50"),
+      apiFetch("/api/contests?limit=50"),
       apiFetch("/api/teams/me"),
-      apiFetch("/api/rating/me/history?limit=100"),
-      apiFetch("/api/notifications?limit=100"),
+      apiFetch("/api/rating/me/history?limit=50"),
+      apiFetch("/api/notifications?limit=50"),
       apiFetch("/api/streak/me"),
     ]);
 
     const topics = progressRes.ok ? (progressRes.data.topics ?? []) : [];
     const topicProblemRes = await Promise.all(
-      topics.map((t) => apiFetch(`/api/progress/topics/${t.id}/problems?limit=100`)),
+      topics.map((t) => apiFetch(`/api/progress/topics/${t.id}/problems?limit=50`)),
     );
 
     const problems = [];
@@ -368,7 +368,7 @@ export function PlatformProvider({ children }) {
     // Prefetch published results for recent published contests so ResultsView renders immediately
     const publishedResultContests = contests.filter((c) => c.resultsState === "published").slice(0, 5);
     const resultFetches = await Promise.all(
-      publishedResultContests.map((c) => apiFetch(`/api/contests/${c.id}/results?limit=100`)),
+      publishedResultContests.map((c) => apiFetch(`/api/contests/${c.id}/results?limit=50`)),
     );
     const contestResults = {};
     const teamContestResults = {};
@@ -451,8 +451,8 @@ export function PlatformProvider({ children }) {
   const loadContestResults = useCallback(async (contestId, isAdmin = false) => {
     if (!contestId) return;
     const url = isAdmin
-      ? `/api/admin/contests/${contestId}/results?limit=100`
-      : `/api/contests/${contestId}/results?limit=100`;
+      ? `/api/admin/contests/${contestId}/results?limit=50`
+      : `/api/contests/${contestId}/results?limit=50`;
     const res = await apiFetch(url);
     if (!res.ok) return;
     setStore((prev) => ({
@@ -474,7 +474,7 @@ export function PlatformProvider({ children }) {
 
   const loadStudentProgress = useCallback(async (userId) => {
     if (!userId) return;
-    const res = await apiFetch(`/api/admin/progress/${userId}?limit=100`);
+    const res = await apiFetch(`/api/admin/progress/${userId}?limit=50`);
     if (!res.ok) return;
     setStore((prev) => {
       const nextVerifs = { ...prev.verifications };
