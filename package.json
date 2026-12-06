@@ -7,7 +7,11 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "vitest run",
+    "test": "node scripts/run-all-tests.mjs",
+    "test:unit": "node scripts/run-all-tests.mjs --unit",
+    "test:integration": "node scripts/run-all-tests.mjs --integration",
+    "test:all": "node scripts/run-all-tests.mjs",
+    "test:watch": "vitest",
     "db:dev": "node scripts/dev-db.mjs",
     "seed": "node --import ./scripts/register-alias.mjs scripts/seed.mjs"
   },

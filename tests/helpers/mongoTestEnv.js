@@ -4,6 +4,9 @@ import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { resetConfigCache } from "@/lib/config/env.js";
 import { connectDb, disconnectDb } from "@/lib/db/connect.js";
 
+const MONGO_LAUNCH_TIMEOUT_MS = 60_000;
+const MONGO_START_ATTEMPTS = 3;
+
 export function randomKey32() {
   return crypto.randomBytes(32).toString("base64");
 }
@@ -41,10 +44,49 @@ export function applyTestEnv(overrides = {}) {
   resetConfigCache();
 }
 
-export async function startTestMongo(envOverrides = {}) {
-  const replSet = await MongoMemoryReplSet.create({
-    replSet: { count: 1, storageEngine: "wiredTiger" },
+async function createReplSet() {
+  return MongoMemoryReplSet.create({
+    // Default launchTimeout is 10s; cold/low-memory hosts often need longer.
+    instanceOpts: [{ launchTimeout: MONGO_LAUNCH_TIMEOUT_MS }],
+    replSet: {
+      count: 1,
+      storageEngine: "wiredTiger",
+      // Keep mongod lean so successive suite boots don't thrash on ~2Gi available RAM.
+      args: ["--wiredTigerCacheSizeGB", "0.25"],
+    },
   });
+}
+
+async function startReplSetWithRetry() {
+  let lastError;
+  for (let attempt = 1; attempt <= MONGO_START_ATTEMPTS; attempt += 1) {
+    let replSet;
+    try {
+      replSet = await createReplSet();
+      return replSet;
+    } catch (err) {
+      lastError = err;
+      try {
+        await replSet?.stop();
+      } catch {
+        // ignore cleanup failures between retries
+      }
+      if (attempt < MONGO_START_ATTEMPTS) {
+        await new Promise((r) => setTimeout(r, 750 * attempt));
+      }
+    }
+  }
+  throw lastError;
+}
+
+export async function startTestMongo(envOverrides = {}) {
+  // Interrupted parallel downloads can leave a corrupt cache whose MD5 no longer
+  // matches the checkfile. Prefer a clean boot over failing the whole suite.
+  if (process.env.MONGOMS_MD5_CHECK == null) {
+    process.env.MONGOMS_MD5_CHECK = "0";
+  }
+
+  const replSet = await startReplSetWithRetry();
   const uri = replSet.getUri("ncc_dsa_test");
   applyTestEnv({ MONGODB_URI: uri, ...envOverrides });
   await connectDb(uri);

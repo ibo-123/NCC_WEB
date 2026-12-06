@@ -19,7 +19,7 @@ let mongo;
 
 beforeAll(async () => {
   mongo = await startTestMongo();
-}, 30000);
+}, 120000);
 
 afterAll(async () => {
   await mongo?.stop();
@@ -62,12 +62,14 @@ describe("Codeforces streak wiring", () => {
     });
     await publishProblem(adminCtx, sheetProb.id);
 
+    const sheetSolvedAt = Math.floor(new Date("2026-11-18T12:00:00Z").getTime() / 1000);
+    const freeSolvedAt = Math.floor(new Date("2026-11-19T12:00:00Z").getTime() / 1000);
     const sync = await syncCodeforcesSolves(studentCtx, {
       force: true,
       fetchUserSubmissionsImpl: async () => [
-        { verdict: "OK", contestId: 1000, index: "B", creationTimeSeconds: 1763600000 },
-        { verdict: "OK", contestId: 2000, index: "A", creationTimeSeconds: 1763513600 },
-        { verdict: "WRONG_ANSWER", contestId: 2000, index: "B", creationTimeSeconds: 1763513700 },
+        { verdict: "OK", contestId: 1000, index: "B", creationTimeSeconds: sheetSolvedAt },
+        { verdict: "OK", contestId: 2000, index: "A", creationTimeSeconds: freeSolvedAt },
+        { verdict: "WRONG_ANSWER", contestId: 2000, index: "B", creationTimeSeconds: freeSolvedAt + 100 },
       ],
     });
 

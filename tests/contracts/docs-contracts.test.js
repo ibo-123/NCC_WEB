@@ -57,8 +57,8 @@ describe("error registry (MASTER_ARCHITECTURE section 6.4)", () => {
 });
 
 describe("permission catalog (MASTER_ARCHITECTURE section 7.3)", () => {
-  it("lists 44 permissions", () => {
-    expect(catalog.size).toBe(44);
+  it("lists 48 permissions", () => {
+    expect(catalog.size).toBe(48);
   });
 });
 

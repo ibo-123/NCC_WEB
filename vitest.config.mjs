@@ -15,6 +15,12 @@ const jsxInJs = {
   },
 };
 
+/** Mongo-backed suites (startTestMongo / replica set). Keep in sync with scripts/run-all-tests.mjs. */
+const INTEGRATION_INCLUDE = [
+  "tests/services/**/*.test.js",
+  "tests/security/rateLimit.test.js",
+];
+
 export default defineConfig({
   plugins: [jsxInJs],
   resolve: {
@@ -22,6 +28,27 @@ export default defineConfig({
   },
   test: {
     environment: "node",
-    include: ["tests/**/*.test.js"],
+    // Named projects: `vitest run --project unit|integration` or `npm test`.
+    projects: [
+      {
+        test: {
+          name: "unit",
+          environment: "node",
+          include: ["tests/**/*.test.js"],
+          exclude: [...INTEGRATION_INCLUDE, "tests/helpers/**", "tests/contracts/helpers/**"],
+        },
+      },
+      {
+        test: {
+          name: "integration",
+          environment: "node",
+          include: INTEGRATION_INCLUDE,
+          // One file at a time avoids MongoMemoryServer binary lock races.
+          fileParallelism: false,
+          testTimeout: 60_000,
+          hookTimeout: 120_000,
+        },
+      },
+    ],
   },
 });

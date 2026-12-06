@@ -30,7 +30,7 @@ let mongo;
 
 beforeAll(async () => {
   mongo = await startTestMongo();
-}, 30000);
+}, 120000);
 
 afterAll(async () => {
   await mongo?.stop();
