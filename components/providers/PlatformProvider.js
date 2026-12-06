@@ -41,21 +41,6 @@ function createEmptyStore() {
   };
 }
 
-const DEMO_ACCOUNTS = {
-  "u-ibrahim": {
-    email: "ibrahim.kedir@ncc.edu",
-    password: "studentpass123",
-  },
-  "u-marta": {
-    email: "marta.alemu@ncc.edu",
-    password: "adminpass123",
-  },
-  "u-liya": {
-    email: "liya.mekonnen@ncc.edu",
-    password: "studentpass123",
-  },
-};
-
 function formatActivityTitle(type) {
   switch (type) {
     case "problem_solved":
@@ -583,19 +568,6 @@ export function PlatformProvider({ children }) {
     setStore(createEmptyStore());
     setHydrated(true);
   }, []);
-
-  const switchRoleQuick = useCallback(
-    async (userId) => {
-      const creds = DEMO_ACCOUNTS[userId];
-      if (!creds) return { ok: false, error: "Account preset not found." };
-      const res = await login(creds.email, creds.password);
-      if (!res.ok) {
-        pushToast("bad", "Sign-in failed", res.error);
-      }
-      return res;
-    },
-    [login, pushToast],
-  );
 
   const applyStreakPayload = useCallback((streakData, teamFromStreak = null) => {
     if (!streakData?.enabled) {
@@ -1281,7 +1253,6 @@ export function PlatformProvider({ children }) {
       verifyTwoFactor,
       register,
       logout,
-      switchRoleQuick,
       updateHandles,
       refreshStreak,
       checkInAttendance,
@@ -1326,7 +1297,6 @@ export function PlatformProvider({ children }) {
       verifyTwoFactor,
       register,
       logout,
-      switchRoleQuick,
       updateHandles,
       refreshStreak,
       checkInAttendance,

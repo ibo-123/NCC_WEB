@@ -14,7 +14,7 @@ import { formatShortDate } from "@/lib/status.js";
 
 export default function RestrictedPage() {
   const router = useRouter();
-  const { currentUser, store, logout, switchRoleQuick } = usePlatform();
+  const { currentUser, store, logout } = usePlatform();
 
   const restrictedUser =
     currentUser?.status === "restricted"
@@ -100,17 +100,6 @@ export default function RestrictedPage() {
           >
             <LogOut aria-hidden="true" size={16} />
             Log out
-          </Button>
-          <Button
-            variant="ghost"
-            onClick={async () => {
-              const res = await switchRoleQuick("u-marta");
-              if (res?.ok) {
-                router.push(res.requiresTwoFactor ? "/login" : "/admin/restricted");
-              }
-            }}
-          >
-            Review as Admin
           </Button>
         </div>
       </Card>

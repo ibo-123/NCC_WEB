@@ -12,20 +12,7 @@ import { usePlatform } from "@/components/providers/PlatformProvider.js";
 
 export default function HomePage() {
   const router = useRouter();
-  const { store, switchRoleQuick } = usePlatform();
-
-  async function enterAs(userId, dest) {
-    const res = await switchRoleQuick(userId);
-    if (!res?.ok) {
-      router.push("/login");
-      return;
-    }
-    if (res.requiresTwoFactor) {
-      router.push("/login");
-      return;
-    }
-    router.push(dest);
-  }
+  const { store } = usePlatform();
 
   return (
     <div className="ncc-ambient-glow flex min-h-screen flex-col bg-bg text-fg">
@@ -49,21 +36,6 @@ export default function HomePage() {
               </span>
             </div>
           </Link>
-
-          <nav className="hidden items-center gap-6 text-sm font-medium text-fg-2 md:flex" aria-label="Primary">
-            <Link href="/dashboard" className="shrink-0 whitespace-nowrap text-fg-2 no-underline transition-colors hover:text-fg">
-              Student Portal
-            </Link>
-            <Link href="/admin" className="shrink-0 whitespace-nowrap text-fg-2 no-underline transition-colors hover:text-fg">
-              Admin Console
-            </Link>
-            <Link href="/contests" className="shrink-0 whitespace-nowrap text-fg-2 no-underline transition-colors hover:text-fg">
-              Contests
-            </Link>
-            <Link href="/login" className="shrink-0 whitespace-nowrap text-fg-2 no-underline transition-colors hover:text-fg">
-              Sign in
-            </Link>
-          </nav>
 
           <div className="flex shrink-0 items-center gap-2.5">
             <ThemeToggle />
@@ -94,11 +66,11 @@ export default function HomePage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
-              <Button onClick={() => enterAs("u-ibrahim", "/dashboard")} size="lg">
+              <Button onClick={() => router.push("/login")} size="lg">
                 Open Student Portal
                 <ArrowRight aria-hidden="true" size={16} />
               </Button>
-              <Button onClick={() => enterAs("u-marta", "/admin")} variant="outline" size="lg">
+              <Button onClick={() => router.push("/login")} variant="outline" size="lg">
                 Open Admin Console
               </Button>
               <ButtonLink href="/login" variant="ghost" size="lg">
@@ -131,41 +103,12 @@ export default function HomePage() {
             </div>
 
             <div className="flex flex-col gap-2.5">
-              <button
-                type="button"
-                onClick={() => enterAs("u-ibrahim", "/dashboard")}
-                className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-[3px] border border-border bg-sunken px-3.5 py-3 text-left text-fg transition-colors hover:border-primary/50 hover:bg-highlight"
-              >
-                <div className="min-w-0">
-                  <div className="text-sm font-semibold">Ibrahim Kedir</div>
-                  <div className="truncate font-mono text-xs text-muted">Active student · Binary Hawks · 4.27</div>
-                </div>
-                <Badge tone="success">Student</Badge>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => enterAs("u-marta", "/admin")}
-                className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-[3px] border border-border bg-sunken px-3.5 py-3 text-left text-fg transition-colors hover:border-primary/50 hover:bg-highlight"
-              >
-                <div className="min-w-0">
-                  <div className="text-sm font-semibold">Marta Alemu</div>
-                  <div className="truncate font-mono text-xs text-muted">Administrator · Lectures &amp; standings</div>
-                </div>
-                <Badge tone="info">Admin</Badge>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => enterAs("u-liya", "/restricted")}
-                className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-[3px] border border-border bg-sunken px-3.5 py-3 text-left text-fg transition-colors hover:border-error/45"
-              >
-                <div className="min-w-0">
-                  <div className="text-sm font-semibold">Liya Mekonnen</div>
-                  <div className="truncate font-mono text-xs text-muted">Restricted student · Rating 1.84</div>
-                </div>
-                <Badge tone="danger">Restricted</Badge>
-              </button>
+              <ButtonLink href="/login" size="md" className="w-full justify-center">
+                Sign in to your account
+              </ButtonLink>
+              <ButtonLink href="/register" variant="outline" size="md" className="w-full justify-center">
+                Create a student account
+              </ButtonLink>
             </div>
 
             <div className="grid grid-cols-3 gap-3 border-t border-border pt-4 text-xs">
@@ -273,7 +216,7 @@ export default function HomePage() {
             </p>
             <button
               type="button"
-              onClick={() => enterAs("u-liya", "/restricted")}
+              onClick={() => router.push("/login")}
               className="inline-flex w-fit cursor-pointer items-center gap-1.5 rounded-[3px] border-0 bg-white px-3 py-1.5 font-mono text-xs font-semibold text-[#083b5b] transition-colors hover:bg-white/90"
             >
               Preview restricted state
