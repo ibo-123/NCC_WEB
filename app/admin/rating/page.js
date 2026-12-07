@@ -1,9 +1,12 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
+import { RefreshCw } from "lucide-react";
 import { PlatformShell } from "@/components/layout/PlatformShell.js";
 import { PageHeader } from "@/components/layout/AppShell.js";
 import { Badge } from "@/components/ui/Badge.js";
+import { Button } from "@/components/ui/Button.js";
 import { Callout } from "@/components/ui/Callout.js";
 import { ResponsiveTable } from "@/components/ui/ResponsiveTable.js";
 import { StarRating } from "@/components/ui/StarRating.js";
@@ -11,7 +14,8 @@ import { usePlatform } from "@/components/providers/PlatformProvider.js";
 import { formatShortDate, statusToTone } from "@/lib/status.js";
 
 export default function AdminRatingPage() {
-  const { store } = usePlatform();
+  const { store, recalculateRatings } = usePlatform();
+  const [running, setRunning] = useState(false);
 
   const rows = store.users
     .filter((u) => u.role === "student")
@@ -20,6 +24,15 @@ export default function AdminRatingPage() {
       return { ...u, latest };
     });
 
+  async function handleRecalculate() {
+    setRunning(true);
+    try {
+      await recalculateRatings();
+    } finally {
+      setRunning(false);
+    }
+  }
+
   return (
     <PlatformShell
       mode="admin"
@@ -27,11 +40,18 @@ export default function AdminRatingPage() {
     >
       <PageHeader
         title="Cohort Ratings"
-        description="Stored student ratings (1.00–5.00 scale) and latest component snapshots."
+        description="Student ratings on the 1.00–5.00 scale from the v1 campus formula."
+        actions={
+          <Button onClick={handleRecalculate} loading={running}>
+            <RefreshCw aria-hidden="true" size={15} />
+            Recalculate
+          </Button>
+        }
       />
 
-      <Callout tone="info" title="Formula governance">
-        Batch rating recalculation is governed by the approved term formula specification; this table reflects the latest stored cohort snapshots.
+      <Callout tone="info" title="Formula v1-40-40-20">
+        Problems 40% + Contests 40% + Attendance 20%, each mapped to 1–5. Missing components are
+        skipped and weights renormalize — one available component is enough to rate a student.
       </Callout>
 
       <ResponsiveTable

@@ -25,7 +25,11 @@ export default function StudentRatingPage() {
   const ratingVal = currentUser?.rating ?? latest?.value ?? null;
   const chartPoints = [...history].reverse();
 
-  const components = latest?.components ?? { problem: 0, contest: 0, attendance: 0 };
+  const components = {
+    problem: latest?.components?.problem ?? null,
+    contest: latest?.components?.contest ?? null,
+    attendance: latest?.components?.attendance ?? null,
+  };
   const isNearThreshold = ratingVal !== null && ratingVal < 2.2;
   const cfStyle = getCodeforcesRatingStyle(ratingVal);
 
@@ -95,9 +99,16 @@ export default function StudentRatingPage() {
               <div key={item.label} className="flex flex-col gap-1">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-medium text-fg-2">{item.label}</span>
-                  <span className="font-mono font-semibold text-fg tabular-nums">{item.val.toFixed(2)} / 5.00</span>
+                  <span className="font-mono font-semibold text-fg tabular-nums">
+                    {item.val !== null && item.val !== undefined
+                      ? `${Number(item.val).toFixed(2)} / 5.00`
+                      : "Not rated"}
+                  </span>
                 </div>
-                <ProgressBar value={(item.val / 5) * 100} label={item.label} />
+                <ProgressBar
+                  value={item.val !== null && item.val !== undefined ? (Number(item.val) / 5) * 100 : 0}
+                  label={item.label}
+                />
               </div>
             ))}
           </div>

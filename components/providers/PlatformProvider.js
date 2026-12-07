@@ -1314,6 +1314,27 @@ export function PlatformProvider({ children }) {
     [hydrate, pushToast],
   );
 
+  const recalculateRatings = useCallback(
+    async ({ division } = {}) => {
+      const res = await apiFetch("/api/admin/rating/recalculate", {
+        method: "POST",
+        body: JSON.stringify(division ? { division } : {}),
+      });
+      if (!res.ok) {
+        pushToast("bad", "Recalculation failed", res.error.message);
+        return { ok: false, error: res.error.message };
+      }
+      await hydrate();
+      pushToast(
+        "ok",
+        "Ratings recalculated",
+        `${res.data.updated} student(s) updated · ${res.data.skippedUnrated} still unrated`,
+      );
+      return { ok: true, data: res.data };
+    },
+    [hydrate, pushToast],
+  );
+
   const setupTwoFactor = useCallback(async (password) => {
     const res = await apiFetch("/api/admin/security/2fa/setup", {
       method: "POST",
@@ -1388,6 +1409,7 @@ export function PlatformProvider({ children }) {
       saveProblem,
       saveProblemsBulk,
       deleteProblem,
+      recalculateRatings,
       setupTwoFactor,
       enrollTwoFactor,
     }),
@@ -1437,6 +1459,7 @@ export function PlatformProvider({ children }) {
       saveProblem,
       saveProblemsBulk,
       deleteProblem,
+      recalculateRatings,
       setupTwoFactor,
       enrollTwoFactor,
     ],

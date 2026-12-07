@@ -60,10 +60,7 @@ describe("API route wrapper and permission coverage", () => {
       }
     }
 
-    // rating.recalculate is intentionally unreleased pending formula B1 (API_CONTRACT.md)
-    const unreleased = new Set(["rating.recalculate"]);
     for (const perm of ALL_CATALOG_PERMISSIONS) {
-      if (unreleased.has(perm)) continue;
       expect(usedPermissions.has(perm), `Unused permission in catalog: ${perm}`).toBe(true);
     }
   });
