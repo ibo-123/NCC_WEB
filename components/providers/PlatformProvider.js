@@ -614,6 +614,36 @@ export function PlatformProvider({ children }) {
     });
   }, []);
 
+  const reloadProgress = useCallback(async () => {
+    const progressRes = await apiFetch("/api/progress/me");
+    if (!progressRes.ok) {
+      return { ok: false, error: progressRes.error?.message ?? "Unable to reload progress." };
+    }
+
+    const userId = store.currentUserId;
+    const topics = progressRes.data.topics ?? [];
+    const problems = [];
+    const verifications = {};
+    for (const p of progressRes.data.problems ?? []) {
+      problems.push({ ...p, status: "published" });
+      if (userId) {
+        verifications[`${userId}:${p.id}`] = {
+          status: p.status ?? "unsolved",
+          solvedAt: p.solvedAt ?? null,
+          lastCheckedAt: p.lastCheckedAt ?? null,
+        };
+      }
+    }
+
+    setStore((prev) => ({
+      ...prev,
+      topics,
+      problems,
+      verifications: { ...prev.verifications, ...verifications },
+    }));
+    return { ok: true, data: progressRes.data };
+  }, [store.currentUserId]);
+
   const refreshStreak = useCallback(
     async ({ force = false } = {}) => {
       const url = force ? "/api/streak/me?refresh=1" : "/api/streak/me";
@@ -622,9 +652,23 @@ export function PlatformProvider({ children }) {
         return { ok: false, error: res.error?.message ?? "Unable to refresh streak." };
       }
       applyStreakPayload(res.data, res.data?.team ?? null);
+      // CF sync (or a prior sync) may have written ProblemVerification rows — refresh the sheet.
+      await reloadProgress();
       return { ok: true, data: res.data };
     },
-    [applyStreakPayload],
+    [applyStreakPayload, reloadProgress],
+  );
+
+  const syncProgressFromCodeforces = useCallback(
+    async ({ force = true } = {}) => {
+      const streakRes = await refreshStreak({ force });
+      if (!streakRes.ok) return streakRes;
+      // Always refresh sheet after an explicit sync attempt (even if CF was rate-limited,
+      // prior syncs may already be in the DB and the UI might still be stale).
+      await reloadProgress();
+      return streakRes;
+    },
+    [refreshStreak, reloadProgress],
   );
 
   const updateHandles = useCallback(
@@ -654,9 +698,9 @@ export function PlatformProvider({ children }) {
         ),
       }));
 
-      await hydrate();
-      // Force a fresh Codeforces pull so /streak reflects the newly linked handle.
+      // Sync CF first so ProblemVerification rows exist, then hydrate the full store.
       await refreshStreak({ force: true });
+      await hydrate();
       pushToast("ok", "Linked handles updated", "Profile and streak synced to your Codeforces handle.");
       return { ok: true, handles: savedHandles };
     },
@@ -1183,6 +1227,29 @@ export function PlatformProvider({ children }) {
     [hydrate, pushToast],
   );
 
+  const saveProblemsBulk = useCallback(
+    async (payload) => {
+      const body = {
+        topicId: payload.topicId,
+        platform: payload.platform === "leetcode" ? "leetcode" : "codeforces",
+        value: payload.value === "" || payload.value == null ? null : Number(payload.value),
+        status: payload.status === "draft" ? "draft" : "published",
+        items: payload.items,
+      };
+      const res = await apiFetch("/api/admin/problems/bulk", {
+        method: "POST",
+        body: JSON.stringify(body),
+      });
+      if (!res.ok) {
+        return { ok: false, error: res.error.message };
+      }
+      await hydrate();
+      pushToast("ok", "Problems added", `${res.data.count} problem(s) saved to the sheet.`);
+      return { ok: true, data: res.data };
+    },
+    [hydrate, pushToast],
+  );
+
   const saveProblem = useCallback(
     async (payload) => {
       const existing = payload.id ? store.problems.find((p) => p.id === payload.id) : null;
@@ -1291,6 +1358,8 @@ export function PlatformProvider({ children }) {
       logout,
       updateHandles,
       refreshStreak,
+      reloadProgress,
+      syncProgressFromCodeforces,
       checkInAttendance,
       verifyProblem,
       createTeam,
@@ -1317,6 +1386,7 @@ export function PlatformProvider({ children }) {
       saveTopic,
       deleteTopic,
       saveProblem,
+      saveProblemsBulk,
       deleteProblem,
       setupTwoFactor,
       enrollTwoFactor,
@@ -1337,6 +1407,8 @@ export function PlatformProvider({ children }) {
       logout,
       updateHandles,
       refreshStreak,
+      reloadProgress,
+      syncProgressFromCodeforces,
       checkInAttendance,
       verifyProblem,
       createTeam,
@@ -1363,6 +1435,7 @@ export function PlatformProvider({ children }) {
       saveTopic,
       deleteTopic,
       saveProblem,
+      saveProblemsBulk,
       deleteProblem,
       setupTwoFactor,
       enrollTwoFactor,

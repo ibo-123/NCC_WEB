@@ -1,19 +1,63 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ArrowRight, RefreshCw } from "lucide-react";
 import { PlatformShell } from "@/components/layout/PlatformShell.js";
 import { PageHeader } from "@/components/layout/AppShell.js";
 import { Card, Stat } from "@/components/ui/Card.js";
 import { ProgressBar } from "@/components/ui/ProgressBar.js";
-import { ButtonLink } from "@/components/ui/Button.js";
+import { Button, ButtonLink } from "@/components/ui/Button.js";
 import { TopicDonutChart } from "@/components/charts/TopicDonutChart.js";
 import { usePlatform } from "@/components/providers/PlatformProvider.js";
 
 const TOPIC_COLORS = ["#4eb8ef", "#303664", "#e87ab8", "#34d399", "#7aa0e8"];
 
 export default function StudentProgressPage() {
-  const { store, currentUser } = usePlatform();
+  const { store, hydrated, currentUser, syncProgressFromCodeforces, pushToast } = usePlatform();
+  const [syncing, setSyncing] = useState(false);
+
+  useEffect(() => {
+    if (!hydrated || !currentUser?.handles?.codeforces) return undefined;
+    let cancelled = false;
+    async function softSync() {
+      setSyncing(true);
+      try {
+        await syncProgressFromCodeforces({ force: false });
+      } finally {
+        if (!cancelled) setSyncing(false);
+      }
+    }
+    softSync();
+    return () => {
+      cancelled = true;
+    };
+  }, [hydrated, currentUser?.handles?.codeforces, syncProgressFromCodeforces]);
+
+  async function handleForceSync() {
+    if (!currentUser?.handles?.codeforces) {
+      pushToast("bad", "Codeforces handle required", "Link your handle on Profile first.");
+      return;
+    }
+    setSyncing(true);
+    try {
+      const res = await syncProgressFromCodeforces({ force: true });
+      if (!res.ok) {
+        pushToast("bad", "Sync failed", res.error ?? "Unable to fetch Codeforces submissions.");
+        return;
+      }
+      const sheetSolved = Number(res.data?.sync?.sheetSolved ?? 0);
+      pushToast(
+        "ok",
+        "Progress synced from Codeforces",
+        sheetSolved > 0
+          ? `${sheetSolved} sheet problem(s) marked solved.`
+          : "Sheet updated from your recent Codeforces ACs.",
+      );
+    } finally {
+      setSyncing(false);
+    }
+  }
 
   const publishedProblems = store.problems.filter((p) => p.status === "published");
   const topicRows = [...store.topics]
@@ -40,6 +84,16 @@ export default function StudentProgressPage() {
       <PageHeader
         title="Practice Progress"
         description="Track your provisional solve status across curated DSA topics."
+        actions={
+          <Button
+            variant="outline"
+            onClick={handleForceSync}
+            disabled={syncing || !currentUser?.handles?.codeforces}
+          >
+            <RefreshCw aria-hidden="true" size={15} className={syncing ? "animate-spin" : undefined} />
+            {syncing ? "Syncing…" : "Sync Codeforces"}
+          </Button>
+        }
       />
 
       <section className="grid gap-4 sm:grid-cols-3">

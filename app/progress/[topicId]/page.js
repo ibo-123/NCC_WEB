@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useMemo, useState } from "react";
-import { ArrowLeft, ExternalLink } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { ArrowLeft, ExternalLink, RefreshCw } from "lucide-react";
 import { PlatformShell } from "@/components/layout/PlatformShell.js";
 import { PageHeader } from "@/components/layout/AppShell.js";
 import { Badge } from "@/components/ui/Badge.js";
 import { SearchInput } from "@/components/ui/SearchInput.js";
 import { Tabs } from "@/components/ui/Tabs.js";
-import { ButtonLink } from "@/components/ui/Button.js";
+import { Button, ButtonLink } from "@/components/ui/Button.js";
 import { ResponsiveTable } from "@/components/ui/ResponsiveTable.js";
 import { EmptyState } from "@/components/ui/EmptyState.js";
 import { usePlatform } from "@/components/providers/PlatformProvider.js";
@@ -24,12 +24,48 @@ const STATUS_TABS = [
 
 export default function TopicProblemsPage() {
   const { topicId } = useParams();
-  const { store, currentUser } = usePlatform();
+  const { store, hydrated, currentUser, syncProgressFromCodeforces, pushToast } = usePlatform();
 
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [syncing, setSyncing] = useState(false);
 
   const topic = store.topics.find((t) => t.id === topicId);
+
+  useEffect(() => {
+    if (!hydrated || !currentUser?.handles?.codeforces) return undefined;
+    let cancelled = false;
+    async function softSync() {
+      setSyncing(true);
+      try {
+        await syncProgressFromCodeforces({ force: false });
+      } finally {
+        if (!cancelled) setSyncing(false);
+      }
+    }
+    softSync();
+    return () => {
+      cancelled = true;
+    };
+  }, [hydrated, currentUser?.handles?.codeforces, syncProgressFromCodeforces]);
+
+  async function handleForceSync() {
+    if (!currentUser?.handles?.codeforces) {
+      pushToast("bad", "Codeforces handle required", "Link your handle on Profile first.");
+      return;
+    }
+    setSyncing(true);
+    try {
+      const res = await syncProgressFromCodeforces({ force: true });
+      if (!res.ok) {
+        pushToast("bad", "Sync failed", res.error ?? "Unable to fetch Codeforces submissions.");
+        return;
+      }
+      pushToast("ok", "Progress synced from Codeforces", "Sheet statuses updated from your ACs.");
+    } finally {
+      setSyncing(false);
+    }
+  }
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -68,10 +104,25 @@ export default function TopicProblemsPage() {
             title={topic.name}
             description="Open any problem to solve on its platform and run a provisional solve check."
             actions={
-              <ButtonLink href="/progress" variant="outline" size="sm">
-                <ArrowLeft aria-hidden="true" size={15} />
-                All topics
-              </ButtonLink>
+              <>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={handleForceSync}
+                  disabled={syncing || !currentUser?.handles?.codeforces}
+                >
+                  <RefreshCw
+                    aria-hidden="true"
+                    size={14}
+                    className={syncing ? "animate-spin" : undefined}
+                  />
+                  {syncing ? "Syncing…" : "Sync CF"}
+                </Button>
+                <ButtonLink href="/progress" variant="outline" size="sm">
+                  <ArrowLeft aria-hidden="true" size={15} />
+                  All topics
+                </ButtonLink>
+              </>
             }
           />
 
