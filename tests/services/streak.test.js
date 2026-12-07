@@ -38,6 +38,7 @@ describe("Codeforces streak wiring", () => {
       passwordHash: await hashPassword("adminpass123"),
       role: "admin",
       status: "active",
+      division: "div1",
     });
     const student = await User.create({
       name: "Solver",
@@ -45,13 +46,14 @@ describe("Codeforces streak wiring", () => {
       passwordHash: await hashPassword("studentpass123"),
       role: "student",
       status: "active",
+      division: "div1",
       handles: { codeforces: "solver_cf" },
     });
 
-    const adminCtx = { actor: { id: String(admin._id), role: "admin" }, now };
-    const studentCtx = { actor: { id: String(student._id), role: "student" }, now };
+    const adminCtx = { actor: { id: String(admin._id), role: "admin", division: null }, now };
+    const studentCtx = { actor: { id: String(student._id), role: "student", division: "div1" }, now };
 
-    const topic = await createTopic(adminCtx, { name: "Graphs", slug: "graphs", order: 1 });
+    const topic = await createTopic(adminCtx, { name: "Graphs", slug: "graphs", order: 1 , division: "div1"});
     const sheetProb = await createProblem(adminCtx, {
       title: "Road Construction",
       topicId: topic.id,
@@ -93,9 +95,10 @@ describe("Codeforces streak wiring", () => {
       passwordHash: await hashPassword("studentpass123"),
       role: "student",
       status: "active",
+      division: "div1",
       handles: { codeforces: "streaky_cf" },
     });
-    const studentCtx = { actor: { id: String(student._id), role: "student" }, now };
+    const studentCtx = { actor: { id: String(student._id), role: "student", division: "div1" }, now };
 
     const today = campusDay(now);
     const yesterday = campusDay(new Date(now.getTime() - 86400000));
@@ -131,8 +134,9 @@ describe("Codeforces streak wiring", () => {
       passwordHash: await hashPassword("studentpass123"),
       role: "student",
       status: "active",
+      division: "div1",
     });
-    const studentCtx = { actor: { id: String(student._id), role: "student" }, now };
+    const studentCtx = { actor: { id: String(student._id), role: "student", division: "div1" }, now };
     const team = await createTeam(studentCtx, { name: "Firebirds" });
 
     await recordActivity({

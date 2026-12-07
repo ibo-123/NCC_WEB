@@ -40,7 +40,10 @@ const MEMBERSHIP = {
   },
   integration: {
     label: "Integration",
-    include: ["tests/services/**/*.test.js", "tests/security/rateLimit.test.js"],
+    include: [
+      "tests/services/**/*.test.js",
+      "tests/security/rateLimit.test.js",
+    ],
     exclude: [],
   },
 };

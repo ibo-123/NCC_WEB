@@ -39,6 +39,7 @@ describe("Attendance & Lecture lifecycle services", () => {
       passwordHash: await hashPassword("adminpass123"),
       role: "admin",
       status: "active",
+      division: "div1",
     });
     const student = await User.create({
       name: "Ibrahim",
@@ -46,12 +47,14 @@ describe("Attendance & Lecture lifecycle services", () => {
       passwordHash: await hashPassword("studentpass123"),
       role: "student",
       status: "active",
+      division: "div1",
     });
 
-    const adminCtx = { actor: { id: String(admin._id), role: "admin" }, now, correlationId: "c1" };
-    const studentCtx = { actor: { id: String(student._id), role: "student" }, now, correlationId: "c2" };
+    const adminCtx = { actor: { id: String(admin._id), role: "admin", division: null }, now, correlationId: "c1" };
+    const studentCtx = { actor: { id: String(student._id), role: "student", division: "div1" }, now, correlationId: "c2" };
 
     const lec = await createLecture(adminCtx, {
+      division: "div1",
       title: "Trees & LCA",
       description: "Binary lifting",
       scheduledAt: "2026-10-28T12:00:00Z",
@@ -108,6 +111,7 @@ describe("Attendance & Lecture lifecycle services", () => {
       passwordHash: await hashPassword("adminpass123"),
       role: "admin",
       status: "active",
+      division: "div1",
     });
     const student = await User.create({
       name: "Student",
@@ -115,22 +119,23 @@ describe("Attendance & Lecture lifecycle services", () => {
       passwordHash: await hashPassword("studentpass123"),
       role: "student",
       status: "active",
+      division: "div1",
     });
 
     const lec = await createLecture(
-      { actor: { id: String(admin._id), role: "admin" }, now: t0, correlationId: "c1" },
-      { title: "DP Lecture", description: "", scheduledAt: "2026-10-28T13:00:00Z" },
+      { actor: { id: String(admin._id), role: "admin", division: null }, now: t0, correlationId: "c1" },
+      { division: "div1", title: "DP Lecture", description: "", scheduledAt: "2026-10-28T13:00:00Z" },
     );
-    await publishLecture({ actor: { id: String(admin._id), role: "admin" }, now: t0, correlationId: "c1" }, lec.id);
+    await publishLecture({ actor: { id: String(admin._id), role: "admin", division: null }, now: t0, correlationId: "c1" }, lec.id);
     const started = await startAttendance(
-      { actor: { id: String(admin._id), role: "admin" }, now: t0, correlationId: "c1" },
+      { actor: { id: String(admin._id), role: "admin", division: null }, now: t0, correlationId: "c1" },
       lec.id,
       { validForSeconds: 60 },
     );
 
     const expiredAt = new Date(t0.getTime() + 61_000);
     await expect(
-      checkIn({ actor: { id: String(student._id), role: "student" }, now: expiredAt }, lec.id, started.code, {
+      checkIn({ actor: { id: String(student._id), role: "student", division: "div1" }, now: expiredAt }, lec.id, started.code, {
         clientIp: "10.0.0.2",
       }),
     ).rejects.toMatchObject({ code: "ATTENDANCE_EXPIRED", status: 409 });
@@ -148,6 +153,7 @@ describe("Attendance & Lecture lifecycle services", () => {
       passwordHash: await hashPassword("adminpass123"),
       role: "admin",
       status: "active",
+      division: "div1",
     });
     const student = await User.create({
       name: "Brute",
@@ -155,10 +161,12 @@ describe("Attendance & Lecture lifecycle services", () => {
       passwordHash: await hashPassword("studentpass123"),
       role: "student",
       status: "active",
+      division: "div1",
     });
 
-    const adminCtx = { actor: { id: String(admin._id), role: "admin" }, now: t0, correlationId: "c3" };
+    const adminCtx = { actor: { id: String(admin._id), role: "admin", division: null }, now: t0, correlationId: "c3" };
     const lec = await createLecture(adminCtx, {
+      division: "div1",
       title: "Graphs",
       description: "",
       scheduledAt: "2026-10-28T14:00:00Z",
@@ -167,7 +175,7 @@ describe("Attendance & Lecture lifecycle services", () => {
     const started = await startAttendance(adminCtx, lec.id, { validForSeconds: 600 });
     const wrong = started.code === "9999" ? "8888" : "9999";
 
-    const sCtx = { actor: { id: String(student._id), role: "student" }, now: t0 };
+    const sCtx = { actor: { id: String(student._id), role: "student", division: "div1" }, now: t0 };
     for (let i = 0; i < 4; i += 1) {
       await expect(checkIn(sCtx, lec.id, wrong, { clientIp: "10.0.0.3" })).rejects.toMatchObject({
         code: "ATTENDANCE_INVALID_CODE",

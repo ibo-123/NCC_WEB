@@ -36,6 +36,7 @@ export function middleware(request) {
     pathname === "/login" ||
     pathname === "/register" ||
     pathname === "/restricted" ||
+    pathname === "/awaiting-division" ||
     pathname === "/"
   ) {
     return NextResponse.next();

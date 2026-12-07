@@ -358,10 +358,10 @@ export function StreakView({ initialTab = "individual" }) {
             </Card>
           ) : null}
 
-          <Card className={`flex flex-col gap-3 ${refreshing ? "opacity-85" : ""}`}>
+          <Card className={`flex flex-col gap-3 dark:border-white/20 dark:bg-[#111c33] dark:shadow-[0_0_24px_rgba(255,59,48,0.16)] ${refreshing ? "opacity-85" : ""}`}>
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Flame aria-hidden="true" size={18} className="text-warning" />
+                <Flame aria-hidden="true" size={18} className="text-warning dark:text-[#FF6B35] dark:drop-shadow-[0_0_6px_rgba(255,59,48,0.65)]" />
                 <h2 className="m-0 text-base font-semibold">Individual Qualifying Activity</h2>
               </div>
               {refreshing ? (

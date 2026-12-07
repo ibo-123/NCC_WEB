@@ -16,8 +16,8 @@ export default function LoginPage() {
   const router = useRouter();
   const { login, verifyTwoFactor, store } = usePlatform();
 
-  const [email, setEmail] = useState("ibrahim.kedir@ncc.edu");
-  const [password, setPassword] = useState("studentpass123");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState({});
@@ -57,6 +57,8 @@ export default function LoginPage() {
       router.push("/restricted");
     } else if (res.user.role === "admin") {
       router.push("/admin");
+    } else if (!res.user.division) {
+      router.push("/awaiting-division");
     } else {
       router.push("/dashboard");
     }
@@ -128,52 +130,6 @@ export default function LoginPage() {
                 Sign in
               </Button>
             </form>
-
-            <div className="mt-5 border-t border-border pt-4">
-              <p className="m-0 mb-2 text-xs font-semibold tracking-wider text-muted uppercase">
-                Quick-fill sample credentials
-              </p>
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => {
-                    setEmail("ibrahim.kedir@ncc.edu");
-                    setPassword("studentpass123");
-                    setError("");
-                  }}
-                >
-                  Student (Ibrahim)
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => {
-                    setEmail("marta.alemu@ncc.edu");
-                    setPassword("adminpass123");
-                    setError("");
-                  }}
-                >
-                  Admin (Marta)
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => {
-                    setEmail("liya.mekonnen@ncc.edu");
-                    setPassword("studentpass123");
-                    setError("");
-                  }}
-                >
-                  Restricted (Liya)
-                </Button>
-              </div>
-              {store.admin2faEnabled ? (
-                <p className="mt-2 mb-0 text-xs text-muted">
-                  Admin 2FA is active: signing in as Marta will prompt for a 6-digit authenticator code.
-                </p>
-              ) : null}
-            </div>
 
             <p className="mt-4 mb-0 text-center text-sm text-fg-2">
               New to NCC_DSA?{" "}

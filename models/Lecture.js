@@ -15,6 +15,7 @@ const LectureSchema = new Schema(
   {
     title: { type: String, required: true, trim: true, maxlength: 200 },
     description: { type: String, default: "", trim: true, maxlength: 4000 },
+    division: { type: String, enum: ["div1", "div2"], required: true },
     scheduledAt: { type: Date, required: true },
     liveUrl: { type: String, default: null, trim: true, maxlength: 1000 },
     status: { type: String, enum: ["draft", "published"], default: "draft", required: true },
@@ -24,6 +25,6 @@ const LectureSchema = new Schema(
   { timestamps: true },
 );
 
-LectureSchema.index({ status: 1, scheduledAt: 1 });
+LectureSchema.index({ division: 1, status: 1, scheduledAt: 1 });
 
 export const Lecture = mongoose.models.Lecture || mongoose.model("Lecture", LectureSchema);

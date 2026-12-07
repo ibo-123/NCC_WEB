@@ -41,21 +41,6 @@ function createEmptyStore() {
   };
 }
 
-const DEMO_ACCOUNTS = {
-  "u-ibrahim": {
-    email: "ibrahim.kedir@ncc.edu",
-    password: "studentpass123",
-  },
-  "u-marta": {
-    email: "marta.alemu@ncc.edu",
-    password: "adminpass123",
-  },
-  "u-liya": {
-    email: "liya.mekonnen@ncc.edu",
-    password: "studentpass123",
-  },
-};
-
 function formatActivityTitle(type) {
   switch (type) {
     case "problem_solved":
@@ -160,6 +145,19 @@ export function PlatformProvider({ children }) {
     const { user, admin2faEnabled, registrationOpen, restrictedContactEmail } = meRes.data;
 
     if (user.status === "restricted") {
+      setStore({
+        ...createEmptyStore(),
+        currentUserId: user.id,
+        registrationOpen: Boolean(registrationOpen),
+        admin2faEnabled: Boolean(admin2faEnabled),
+        restrictedContactEmail: restrictedContactEmail ?? "dsa-heads@ncc.edu",
+        users: [user],
+      });
+      setHydrated(true);
+      return user;
+    }
+
+    if (user.role === "student" && !user.division) {
       setStore({
         ...createEmptyStore(),
         currentUserId: user.id,
@@ -584,19 +582,6 @@ export function PlatformProvider({ children }) {
     setHydrated(true);
   }, []);
 
-  const switchRoleQuick = useCallback(
-    async (userId) => {
-      const creds = DEMO_ACCOUNTS[userId];
-      if (!creds) return { ok: false, error: "Account preset not found." };
-      const res = await login(creds.email, creds.password);
-      if (!res.ok) {
-        pushToast("bad", "Sign-in failed", res.error);
-      }
-      return res;
-    },
-    [login, pushToast],
-  );
-
   const applyStreakPayload = useCallback((streakData, teamFromStreak = null) => {
     if (!streakData?.enabled) {
       setStore((prev) => ({
@@ -876,6 +861,23 @@ export function PlatformProvider({ children }) {
     [hydrate, pushToast],
   );
 
+  const setUserDivision = useCallback(
+    async (userId, division) => {
+      const res = await apiFetch(`/api/admin/users/${userId}/division`, {
+        method: "POST",
+        body: JSON.stringify({ division }),
+      });
+      if (!res.ok) {
+        pushToast("bad", "Unable to set division", res.error.message);
+        return { ok: false, error: res.error.message };
+      }
+      await hydrate();
+      pushToast("ok", "Division updated", `${res.data.name} → ${division === "div1" ? "Division 1" : "Division 2"}`);
+      return { ok: true, user: res.data };
+    },
+    [hydrate, pushToast],
+  );
+
   const saveAnnouncement = useCallback(
     async (payload) => {
       const existing = payload.id ? store.announcements.find((a) => a.id === payload.id) : null;
@@ -883,11 +885,16 @@ export function PlatformProvider({ children }) {
         title: payload.title,
         body: payload.body,
         type: payload.type,
+        ...(payload.id ? {} : { division: payload.division || "div1" }),
       };
       const res = payload.id
         ? await apiFetch(`/api/admin/announcements/${payload.id}`, {
             method: "PATCH",
-            body: JSON.stringify(body),
+            body: JSON.stringify({
+              title: payload.title,
+              body: payload.body,
+              type: payload.type,
+            }),
           })
         : await apiFetch("/api/admin/announcements", {
             method: "POST",
@@ -960,11 +967,18 @@ export function PlatformProvider({ children }) {
         scheduledAt: payload.scheduledAt,
         liveUrl: payload.liveUrl?.trim() ? payload.liveUrl.trim() : null,
         resources: payload.resources ?? [],
+        ...(payload.id ? {} : { division: payload.division || "div1" }),
       };
       const res = payload.id
         ? await apiFetch(`/api/admin/lectures/${payload.id}`, {
             method: "PATCH",
-            body: JSON.stringify(body),
+            body: JSON.stringify({
+              title: payload.title,
+              description: payload.description ?? "",
+              scheduledAt: payload.scheduledAt,
+              liveUrl: payload.liveUrl?.trim() ? payload.liveUrl.trim() : null,
+              resources: payload.resources ?? [],
+            }),
           })
         : await apiFetch("/api/admin/lectures", {
             method: "POST",
@@ -1054,11 +1068,22 @@ export function PlatformProvider({ children }) {
         invitationUrl: payload.invitationUrl?.trim() ? payload.invitationUrl.trim() : null,
         startsAt: payload.startsAt,
         durationMinutes: Number(payload.durationMinutes) || (payload.mode === "team" ? 10080 : 120),
+        ...(payload.id ? {} : { division: payload.division || "div1" }),
       };
       const res = payload.id
         ? await apiFetch(`/api/admin/contests/${payload.id}`, {
             method: "PATCH",
-            body: JSON.stringify(body),
+            body: JSON.stringify({
+              title: payload.title,
+              description: payload.description ?? "",
+              mode: payload.mode === "team" ? "team" : "individual",
+              platform: "codeforces",
+              platformContestId: String(payload.platformContestId).trim(),
+              url: payload.url.trim(),
+              invitationUrl: payload.invitationUrl?.trim() ? payload.invitationUrl.trim() : null,
+              startsAt: payload.startsAt,
+              durationMinutes: Number(payload.durationMinutes) || (payload.mode === "team" ? 10080 : 120),
+            }),
           })
         : await apiFetch("/api/admin/contests", {
             method: "POST",
@@ -1141,11 +1166,18 @@ export function PlatformProvider({ children }) {
         name: payload.name,
         ...(payload.slug?.trim() ? { slug: payload.slug.trim() } : {}),
         ...(payload.order !== "" && payload.order !== undefined ? { order: Number(payload.order) } : {}),
+        ...(payload.id ? {} : { division: payload.division || "div1" }),
       };
       const res = payload.id
         ? await apiFetch(`/api/admin/topics/${payload.id}`, {
             method: "PATCH",
-            body: JSON.stringify(body),
+            body: JSON.stringify({
+              name: payload.name,
+              ...(payload.slug?.trim() ? { slug: payload.slug.trim() } : {}),
+              ...(payload.order !== "" && payload.order !== undefined
+                ? { order: Number(payload.order) }
+                : {}),
+            }),
           })
         : await apiFetch("/api/admin/topics", {
             method: "POST",
@@ -1281,7 +1313,6 @@ export function PlatformProvider({ children }) {
       verifyTwoFactor,
       register,
       logout,
-      switchRoleQuick,
       updateHandles,
       refreshStreak,
       checkInAttendance,
@@ -1294,6 +1325,7 @@ export function PlatformProvider({ children }) {
       disbandTeam,
       restrictUser,
       reopenUser,
+      setUserDivision,
       saveAnnouncement,
       publishAnnouncement,
       deleteAnnouncement,
@@ -1326,7 +1358,6 @@ export function PlatformProvider({ children }) {
       verifyTwoFactor,
       register,
       logout,
-      switchRoleQuick,
       updateHandles,
       refreshStreak,
       checkInAttendance,
@@ -1339,6 +1370,7 @@ export function PlatformProvider({ children }) {
       disbandTeam,
       restrictUser,
       reopenUser,
+      setUserDivision,
       saveAnnouncement,
       publishAnnouncement,
       deleteAnnouncement,

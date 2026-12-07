@@ -11,6 +11,7 @@ import { Button, ButtonLink } from "@/components/ui/Button.js";
 import { Modal } from "@/components/ui/Modal.js";
 import { ResponsiveTable } from "@/components/ui/ResponsiveTable.js";
 import { usePlatform } from "@/components/providers/PlatformProvider.js";
+import { divisionLabel } from "@/lib/domain/division.js";
 import { statusToTone } from "@/lib/status.js";
 
 const STATUS_TABS = [
@@ -19,18 +20,32 @@ const STATUS_TABS = [
   { id: "restricted", label: "Restricted" },
 ];
 
+const DIVISION_TABS = [
+  { id: "all", label: "All divisions" },
+  { id: "div1", label: "Div 1" },
+  { id: "div2", label: "Div 2" },
+  { id: "unassigned", label: "Unassigned" },
+];
+
 export default function AdminUsersPage() {
-  const { store, reopenUser } = usePlatform();
+  const { store, reopenUser, setUserDivision } = usePlatform();
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [roleFilter, setRoleFilter] = useState("all");
+  const [divisionFilter, setDivisionFilter] = useState("all");
   const [reopenTarget, setReopenTarget] = useState(null);
+  const [divisionTarget, setDivisionTarget] = useState(null);
+  const [nextDivision, setNextDivision] = useState("div1");
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return store.users.filter((u) => {
       if (statusFilter !== "all" && u.status !== statusFilter) return false;
       if (roleFilter !== "all" && u.role !== roleFilter) return false;
+      if (divisionFilter === "unassigned" && u.division) return false;
+      if (divisionFilter === "div1" || divisionFilter === "div2") {
+        if (u.division !== divisionFilter) return false;
+      }
       if (
         q &&
         !u.name.toLowerCase().includes(q) &&
@@ -41,7 +56,7 @@ export default function AdminUsersPage() {
       }
       return true;
     });
-  }, [store.users, query, statusFilter, roleFilter]);
+  }, [store.users, query, statusFilter, roleFilter, divisionFilter]);
 
   return (
     <PlatformShell
@@ -50,7 +65,7 @@ export default function AdminUsersPage() {
     >
       <PageHeader
         title="Users"
-        description="Inspect student and administrator accounts, linked Codeforces handles, and reopen restricted accounts."
+        description="Assign Division 1 or Division 2, inspect handles, and reopen restricted accounts."
       />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -66,6 +81,12 @@ export default function AdminUsersPage() {
             activeId={statusFilter}
             onChange={setStatusFilter}
             ariaLabel="Filter users by status"
+          />
+          <Tabs
+            items={DIVISION_TABS}
+            activeId={divisionFilter}
+            onChange={setDivisionFilter}
+            ariaLabel="Filter users by division"
           />
           <select
             aria-label="Filter by role"
@@ -103,9 +124,23 @@ export default function AdminUsersPage() {
             render: (u) => <span className="capitalize text-fg-2">{u.role}</span>,
           },
           {
+            key: "division",
+            header: "Division",
+            render: (u) =>
+              u.role === "student" ? (
+                <Badge tone={u.division ? "info" : "warning"}>{divisionLabel(u.division)}</Badge>
+              ) : (
+                <span className="text-muted">—</span>
+              ),
+          },
+          {
             key: "status",
             header: "Status",
-            render: (u) => <Badge tone={statusToTone(u.status)} dot={u.status === "restricted"}>{u.status}</Badge>,
+            render: (u) => (
+              <Badge tone={statusToTone(u.status)} dot={u.status === "restricted"}>
+                {u.status}
+              </Badge>
+            ),
           },
           {
             key: "rating",
@@ -131,6 +166,18 @@ export default function AdminUsersPage() {
                 <ButtonLink href={`/admin/users/${u.id}`} size="sm" variant="outline">
                   View
                 </ButtonLink>
+                {u.role === "student" ? (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => {
+                      setDivisionTarget(u);
+                      setNextDivision(u.division === "div2" ? "div2" : "div1");
+                    }}
+                  >
+                    Set division
+                  </Button>
+                ) : null}
                 {u.status === "restricted" ? (
                   <Button size="sm" onClick={() => setReopenTarget(u)}>
                     Reopen
@@ -163,6 +210,42 @@ export default function AdminUsersPage() {
           </>
         }
       />
+
+      <Modal
+        open={Boolean(divisionTarget)}
+        onClose={() => setDivisionTarget(null)}
+        title={`Assign division · ${divisionTarget?.name ?? ""}`}
+        description="Changing division removes the student from any active team in the previous division."
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setDivisionTarget(null)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={async () => {
+                if (divisionTarget) await setUserDivision(divisionTarget.id, nextDivision);
+                setDivisionTarget(null);
+              }}
+            >
+              Save division
+            </Button>
+          </>
+        }
+      >
+        <label className="flex flex-col gap-1.5 text-sm">
+          <span className="font-mono text-[11px] font-semibold tracking-wider text-muted uppercase">
+            Division
+          </span>
+          <select
+            value={nextDivision}
+            onChange={(e) => setNextDivision(e.target.value)}
+            className="h-10 rounded-[2px] border border-border-strong bg-surface px-3 font-mono text-[13px] text-fg"
+          >
+            <option value="div1">Division 1</option>
+            <option value="div2">Division 2</option>
+          </select>
+        </label>
+      </Modal>
     </PlatformShell>
   );
 }

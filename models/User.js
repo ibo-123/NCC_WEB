@@ -10,6 +10,8 @@ const UserSchema = new Schema(
     passwordHash: { type: String, required: true, select: false },
     role: { type: String, enum: ["student", "admin"], required: true },
     status: { type: String, enum: ["active", "restricted"], default: "active", required: true },
+    /** Admin-assigned campus division. Null until assigned; students cannot self-select. */
+    division: { type: String, enum: ["div1", "div2"], default: null },
     restrictedAt: { type: Date, default: null },
     restrictedReason: { type: String, default: null, trim: true, maxlength: 500 },
     handles: {
@@ -38,6 +40,7 @@ const UserSchema = new Schema(
 
 UserSchema.index({ email: 1 }, { unique: true });
 UserSchema.index({ role: 1, status: 1 });
+UserSchema.index({ division: 1, role: 1, status: 1 });
 UserSchema.index(
   { "handles.codeforces": 1 },
   {

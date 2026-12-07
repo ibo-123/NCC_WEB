@@ -52,12 +52,13 @@ describe("Teams, Problem Progress, and Contests services", () => {
           passwordHash: await hashPassword("studentpass123"),
           role: "student",
           status: "active",
+      division: "div1",
           handles: { codeforces: `cf_${i}` },
         }),
       );
     }
 
-    const ctxFor = (u) => ({ actor: { id: String(u._id), role: "student" }, now });
+    const ctxFor = (u) => ({ actor: { id: String(u._id), role: "student", division: "div1" }, now });
 
     const team = await createTeam(ctxFor(students[0]), { name: "Addis Knights" });
     expect(team.memberCount).toBe(1);
@@ -95,6 +96,7 @@ describe("Teams, Problem Progress, and Contests services", () => {
       passwordHash: await hashPassword("adminpass123"),
       role: "admin",
       status: "active",
+      division: "div1",
     });
     const student = await User.create({
       name: "Solver",
@@ -102,13 +104,14 @@ describe("Teams, Problem Progress, and Contests services", () => {
       passwordHash: await hashPassword("studentpass123"),
       role: "student",
       status: "active",
+      division: "div1",
       handles: { codeforces: "solver_cf" },
     });
 
-    const adminCtx = { actor: { id: String(admin._id), role: "admin" }, now, correlationId: "c-topic" };
-    const studentCtx = { actor: { id: String(student._id), role: "student" }, now };
+    const adminCtx = { actor: { id: String(admin._id), role: "admin", division: null }, now, correlationId: "c-topic" };
+    const studentCtx = { actor: { id: String(student._id), role: "student", division: "div1" }, now };
 
-    const topic = await createTopic(adminCtx, { name: "Graphs", slug: "graphs", order: 1 });
+    const topic = await createTopic(adminCtx, { name: "Graphs", slug: "graphs", order: 1 , division: "div1"});
     const cfProb = await createProblem(adminCtx, {
       title: "Road Construction",
       topicId: topic.id,
@@ -176,6 +179,7 @@ describe("Teams, Problem Progress, and Contests services", () => {
       passwordHash: await hashPassword("adminpass123"),
       role: "admin",
       status: "active",
+      division: "div1",
     });
     const s1 = await User.create({
       name: "Alpha",
@@ -183,6 +187,7 @@ describe("Teams, Problem Progress, and Contests services", () => {
       passwordHash: await hashPassword("studentpass123"),
       role: "student",
       status: "active",
+      division: "div1",
       handles: { codeforces: "alpha_cf" },
     });
     const s2 = await User.create({
@@ -191,14 +196,16 @@ describe("Teams, Problem Progress, and Contests services", () => {
       passwordHash: await hashPassword("studentpass123"),
       role: "student",
       status: "active",
+      division: "div1",
       handles: { codeforces: "beta_cf" },
     });
 
-    const team = await createTeam({ actor: { id: String(s1._id), role: "student" }, now }, { name: "Sheba" });
-    await joinTeam({ actor: { id: String(s2._id), role: "student" }, now }, { inviteCode: team.inviteCode });
+    const team = await createTeam({ actor: { id: String(s1._id), role: "student", division: "div1" }, now }, { name: "Sheba" });
+    await joinTeam({ actor: { id: String(s2._id), role: "student", division: "div1" }, now }, { inviteCode: team.inviteCode });
 
-    const adminCtx = { actor: { id: String(admin._id), role: "admin" }, now, correlationId: "c-contest" };
+    const adminCtx = { actor: { id: String(admin._id), role: "admin", division: null }, now, correlationId: "c-contest" };
     const contest = await createContest(adminCtx, {
+      division: "div1",
       title: "Team Cup #1",
       description: "Weekly team mashup",
       mode: "team",
@@ -228,7 +235,7 @@ describe("Teams, Problem Progress, and Contests services", () => {
     ).rejects.toMatchObject({ code: "INVALID_STATE", status: 409 });
 
     const studentStandings = await listResults(
-      { actor: { id: String(s1._id), role: "student" }, now },
+      { actor: { id: String(s1._id), role: "student", division: "div1" }, now },
       contest.id,
       {},
     );

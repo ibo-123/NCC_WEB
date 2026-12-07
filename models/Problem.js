@@ -6,6 +6,7 @@ const ProblemSchema = new Schema(
   {
     title: { type: String, required: true, trim: true, maxlength: 200 },
     topicId: { type: Schema.Types.ObjectId, ref: "Topic", required: true },
+    division: { type: String, enum: ["div1", "div2"], required: true },
     platform: { type: String, enum: ["codeforces", "leetcode"], required: true },
     value: { type: Number, default: null },
     url: { type: String, required: true, trim: true, maxlength: 500 },
@@ -20,7 +21,7 @@ const ProblemSchema = new Schema(
   { timestamps: true },
 );
 
-ProblemSchema.index({ topicId: 1, status: 1 });
+ProblemSchema.index({ division: 1, topicId: 1, status: 1 });
 ProblemSchema.index({ title: "text" });
 
 export const Problem = mongoose.models.Problem || mongoose.model("Problem", ProblemSchema);

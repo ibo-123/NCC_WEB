@@ -145,7 +145,7 @@ describe("Auth, 2FA, session access, and user restriction services", () => {
     );
 
     const enrollment = await startTwoFactorEnrollment(
-      { actor: { id: String(admin._id), role: "admin" }, session: firstSessionAccess.session, now },
+      { actor: { id: String(admin._id), role: "admin", division: null }, session: firstSessionAccess.session, now },
       { password: "adminpass123" },
     );
     expect(enrollment.secret).toBeTruthy();
@@ -163,7 +163,7 @@ describe("Auth, 2FA, session access, and user restriction services", () => {
 
     const confirmRes = await confirmTwoFactorEnrollment(
       {
-        actor: { id: String(admin._id), role: "admin" },
+        actor: { id: String(admin._id), role: "admin", division: null },
         session: reloadedSess,
         now,
         correlationId: "corr-2fa-enroll",
@@ -193,7 +193,7 @@ describe("Auth, 2FA, session access, and user restriction services", () => {
     );
     await expect(
       verifyTwoFactor(
-        { actor: { id: String(admin._id), role: "admin" }, session: pendingAccess.session, now: step2Time },
+        { actor: { id: String(admin._id), role: "admin", division: null }, session: pendingAccess.session, now: step2Time },
         { code: code1 },
       ),
     ).rejects.toMatchObject({ code: "UNAUTHENTICATED" });
@@ -201,7 +201,7 @@ describe("Auth, 2FA, session access, and user restriction services", () => {
     // Fresh TOTP code succeeds and grants verified admin session
     const code2 = totp.generate({ timestamp: step2Time.getTime() });
     const verified = await verifyTwoFactor(
-      { actor: { id: String(admin._id), role: "admin" }, session: pendingAccess.session, now: step2Time },
+      { actor: { id: String(admin._id), role: "admin", division: null }, session: pendingAccess.session, now: step2Time },
       { code: code2 },
     );
     expect(verified.rawToken).not.toBe(pendingLogin.rawToken);
@@ -229,6 +229,7 @@ describe("Auth, 2FA, session access, and user restriction services", () => {
       passwordHash: await hashPassword("studentpass123"),
       role: "student",
       status: "active",
+      division: "div1",
     });
 
     const studentLogin = await loginUser(
@@ -237,7 +238,7 @@ describe("Auth, 2FA, session access, and user restriction services", () => {
     );
 
     const restricted = await restrictUser(
-      { actor: { id: String(admin._id), role: "admin" }, now, correlationId: "corr-restrict" },
+      { actor: { id: String(admin._id), role: "admin", division: null }, now, correlationId: "corr-restrict" },
       String(student._id),
       { reason: "Manual policy review" },
     );
@@ -252,7 +253,7 @@ describe("Auth, 2FA, session access, and user restriction services", () => {
     ).rejects.toMatchObject({ code: "ACCOUNT_RESTRICTED", status: 403 });
 
     const reopened = await reopenUser(
-      { actor: { id: String(admin._id), role: "admin" }, now, correlationId: "corr-reopen" },
+      { actor: { id: String(admin._id), role: "admin", division: null }, now, correlationId: "corr-reopen" },
       String(student._id),
     );
     expect(reopened.status).toBe("active");

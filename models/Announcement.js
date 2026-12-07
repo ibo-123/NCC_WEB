@@ -6,6 +6,7 @@ const AnnouncementSchema = new Schema(
   {
     title: { type: String, required: true, trim: true, maxlength: 200 },
     body: { type: String, required: true, trim: true, maxlength: 10000 },
+    division: { type: String, enum: ["div1", "div2"], required: true },
     type: {
       type: String,
       enum: ["general", "important", "contest", "lecture", "attendance"],
@@ -19,7 +20,7 @@ const AnnouncementSchema = new Schema(
   { timestamps: true },
 );
 
-AnnouncementSchema.index({ status: 1, publishedAt: -1 });
+AnnouncementSchema.index({ division: 1, status: 1, publishedAt: -1 });
 
 export const Announcement =
   mongoose.models.Announcement || mongoose.model("Announcement", AnnouncementSchema);

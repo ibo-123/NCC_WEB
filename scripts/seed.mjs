@@ -160,6 +160,7 @@ async function seed() {
         passwordHash: studentPassHash,
         role: "student",
         status: spec.status ?? "active",
+        division: spec.division ?? "div1",
         restrictedAt: spec.restrictedAt ?? null,
         restrictedReason: spec.restrictedReason ?? null,
         handles: spec.handles,
@@ -170,17 +171,17 @@ async function seed() {
     users[spec.email.split(".")[0]] = u;
   }
 
-  // Topics
+  // Topics (Division 1 seed catalog; Div 2 starts empty for admins to curate)
   const topicSpecs = [
-    { name: "Arrays", slug: "arrays", order: 1 },
-    { name: "Binary Search", slug: "binary-search", order: 2 },
-    { name: "Dynamic Programming", slug: "dynamic-programming", order: 3 },
-    { name: "Graphs", slug: "graphs", order: 4 },
-    { name: "Mathematics", slug: "mathematics", order: 5 },
+    { name: "Arrays", slug: "arrays", order: 1, division: "div1" },
+    { name: "Binary Search", slug: "binary-search", order: 2, division: "div1" },
+    { name: "Dynamic Programming", slug: "dynamic-programming", order: 3, division: "div1" },
+    { name: "Graphs", slug: "graphs", order: 4, division: "div1" },
+    { name: "Mathematics", slug: "mathematics", order: 5, division: "div1" },
   ];
   const topics = {};
   for (const t of topicSpecs) {
-    const doc = await upsertByFilter(Topic, { slug: t.slug, deletedAt: null }, t);
+    const doc = await upsertByFilter(Topic, { slug: t.slug, division: t.division, deletedAt: null }, t);
     topics[t.slug] = doc;
   }
 
@@ -207,6 +208,7 @@ async function seed() {
       {
         title: p.title,
         topicId: topics[p.topicSlug]._id,
+        division: topics[p.topicSlug].division,
         platform: p.platform,
         value: p.value,
         url: p.url,
@@ -262,6 +264,7 @@ async function seed() {
     Lecture,
     { title: "Binary Search Patterns", deletedAt: null },
     {
+      division: "div1",
       title: "Binary Search Patterns",
       description: "Lower bound, upper bound, and the predicate form used in contest problems.",
       scheduledAt: daysAgo(0),
@@ -278,6 +281,7 @@ async function seed() {
     Lecture,
     { title: "Introduction to Dynamic Programming", deletedAt: null },
     {
+      division: "div1",
       title: "Introduction to Dynamic Programming",
       description: "States, transitions, and how to read a DP problem before coding.",
       scheduledAt: daysFromNow(4),
@@ -293,6 +297,7 @@ async function seed() {
     Lecture,
     { title: "Graph Traversal Workshop", deletedAt: null },
     {
+      division: "div1",
       title: "Graph Traversal Workshop",
       description: "BFS, DFS, and when each one is the right first move.",
       scheduledAt: daysFromNow(5),
@@ -307,6 +312,7 @@ async function seed() {
     Lecture,
     { title: "Arrays and Prefix Sums", deletedAt: null },
     {
+      division: "div1",
       title: "Arrays and Prefix Sums",
       description: "Prefix sums, difference arrays, and common contest patterns.",
       scheduledAt: daysAgo(7),
@@ -388,6 +394,7 @@ async function seed() {
     {
       name: "Binary Hawks",
       slug: "binary-hawks",
+      division: "div1",
       inviteCode: "HAWK7K2M",
       captainId: users.ibrahim._id,
       status: "active",
@@ -415,6 +422,7 @@ async function seed() {
     {
       name: "Stack Overflowers",
       slug: "stack-overflowers",
+      division: "div1",
       inviteCode: "STCK9P4R",
       captainId: users.dawit._id,
       status: "active",
@@ -439,6 +447,7 @@ async function seed() {
     Contest,
     { title: "NCC_DSA Weekly Contest #04", deletedAt: null },
     {
+      division: "div1",
       title: "NCC_DSA Weekly Contest #04",
       description: "A weekly NCC_DSA round. Standings are fetched from Codeforces after the contest and then published here.",
       mode: "individual",
@@ -456,6 +465,7 @@ async function seed() {
     Contest,
     { title: "NCC_DSA Weekly Contest #03", deletedAt: null },
     {
+      division: "div1",
       title: "NCC_DSA Weekly Contest #03",
       description: "Weekly individual Codeforces round covering binary search and greedy constructions.",
       mode: "individual",
@@ -475,6 +485,7 @@ async function seed() {
     Contest,
     { title: "NCC_DSA Summer Time Tournament", deletedAt: null },
     {
+      division: "div1",
       title: "NCC_DSA Summer Time Tournament",
       description: "End-of-summer Codeforces invitational round.",
       mode: "individual",
@@ -494,6 +505,7 @@ async function seed() {
     Contest,
     { title: "Team Week #06 — Graphs", deletedAt: null },
     {
+      division: "div1",
       title: "Team Week #06 — Graphs",
       description: "Week-long Group competition. Standings are fetched from Codeforces after the window ends.",
       mode: "team",
@@ -511,6 +523,7 @@ async function seed() {
     Contest,
     { title: "Team Week #05 — Binary Search", deletedAt: null },
     {
+      division: "div1",
       title: "Team Week #05 — Binary Search",
       description: "Completed week-long Group contest with derived team rankings.",
       mode: "team",
@@ -639,6 +652,7 @@ async function seed() {
   // Announcements
   const annSeeds = [
     {
+      division: "div1",
       title: "Summer tournament seating",
       body: "Arrive 20 minutes early for NCC_DSA Summer Time Tournament check-in. Bring the Codeforces handle linked on your profile.",
       type: "important",
@@ -646,6 +660,7 @@ async function seed() {
       publishedAt: daysAgo(2),
     },
     {
+      division: "div1",
       title: "Weekly Contest #04 invitation",
       body: "You are invited to NCC_DSA Weekly Contest #04 on Sunday at 3:30 PM. The contest runs on Codeforces.",
       type: "contest",
@@ -653,6 +668,7 @@ async function seed() {
       publishedAt: daysAgo(3),
     },
     {
+      division: "div1",
       title: "Dynamic programming lecture notes",
       body: "Slides and the practice sheet for Introduction to Dynamic Programming are on the lecture page.",
       type: "lecture",
@@ -660,6 +676,7 @@ async function seed() {
       publishedAt: daysAgo(5),
     },
     {
+      division: "div1",
       title: "Attendance window reminder",
       body: "Attendance codes are valid only while the session is open. Submit the 4-digit code from the lecture room.",
       type: "attendance",
@@ -667,6 +684,7 @@ async function seed() {
       publishedAt: daysAgo(7),
     },
     {
+      division: "div1",
       title: "Draft: Mid-term rating review window",
       body: "Draft notes for instructors ahead of the mid-term check-in.",
       type: "general",

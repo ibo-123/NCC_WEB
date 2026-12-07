@@ -9,6 +9,7 @@ const querySchema = z.object({
   q: z.string().max(120).optional(),
   role: z.enum(["student", "admin"]).optional(),
   status: z.enum(["active", "restricted"]).optional(),
+  division: z.enum(["div1", "div2", "unassigned"]).optional(),
 });
 
 export const GET = withApi(
@@ -20,7 +21,14 @@ export const GET = withApi(
     const { page, limit } = parsePagination(input.query);
     return listUsers(
       { actor, correlationId, now },
-      { page, limit, q: input.query.q, role: input.query.role, status: input.query.status },
+      {
+        page,
+        limit,
+        q: input.query.q,
+        role: input.query.role,
+        status: input.query.status,
+        division: input.query.division,
+      },
     );
   },
 );

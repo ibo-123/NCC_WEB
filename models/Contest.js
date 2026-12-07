@@ -7,6 +7,7 @@ const ContestSchema = new Schema(
     title: { type: String, required: true, trim: true, maxlength: 200 },
     description: { type: String, default: "", trim: true, maxlength: 4000 },
     mode: { type: String, enum: ["individual", "team"], default: "individual", required: true },
+    division: { type: String, enum: ["div1", "div2"], required: true },
     platform: { type: String, enum: ["codeforces"], default: "codeforces", required: true },
     platformContestId: { type: String, required: true, trim: true, maxlength: 64 },
     url: { type: String, required: true, trim: true, maxlength: 1000 },
@@ -35,6 +36,6 @@ const ContestSchema = new Schema(
   { timestamps: true },
 );
 
-ContestSchema.index({ mode: 1, publication: 1, startsAt: -1 });
+ContestSchema.index({ division: 1, mode: 1, publication: 1, startsAt: -1 });
 
 export const Contest = mongoose.models.Contest || mongoose.model("Contest", ContestSchema);

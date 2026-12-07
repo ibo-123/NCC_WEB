@@ -52,7 +52,7 @@ describe("success path", () => {
     expect(res.status).toBe(200);
     expect(await bodyOf(res)).toEqual({ success: true, data: { hello: "world" } });
     expect(access.calls[0]).toEqual({ permission: "problems.read" });
-    expect(ctx.actor).toEqual({ id: "u42", role: "admin" });
+    expect(ctx.actor).toEqual({ id: "u42", role: "admin", division: null });
     expect(ctx.user.role).toBe("admin");
     expect(ctx.session.id).toBe("s9");
     expect(ctx.now).toBe(now);

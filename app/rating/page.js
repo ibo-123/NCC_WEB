@@ -25,7 +25,7 @@ export default function StudentRatingPage() {
   const ratingVal = currentUser?.rating ?? latest?.value ?? null;
   const chartPoints = [...history].reverse();
 
-  const components = latest?.components ?? { problem: 4.5, contest: 4.1, attendance: 4.7 };
+  const components = latest?.components ?? { problem: 0, contest: 0, attendance: 0 };
   const isNearThreshold = ratingVal !== null && ratingVal < 2.2;
   const cfStyle = getCodeforcesRatingStyle(ratingVal);
 
