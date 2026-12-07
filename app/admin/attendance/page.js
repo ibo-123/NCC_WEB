@@ -24,7 +24,8 @@ function formatRemaining(expiresAt, nowMs) {
 }
 
 export default function AdminAttendancePage() {
-  const { store, startAttendanceSession, closeAttendanceSession } = usePlatform();
+  const { store, startAttendanceSession, closeAttendanceSession, ensureAttendanceDetails } =
+    usePlatform();
   const [startOpen, setStartOpen] = useState(false);
   const [lectureId, setLectureId] = useState(store.lectures[1]?.id ?? store.lectures[0]?.id ?? "");
   const [validSeconds, setValidSeconds] = useState("600");
@@ -37,6 +38,10 @@ export default function AdminAttendancePage() {
       setLectureId(store.lectures[1]?.id ?? store.lectures[0]?.id ?? "");
     }
   }, [lectureId, store.lectures]);
+
+  useEffect(() => {
+    ensureAttendanceDetails();
+  }, [ensureAttendanceDetails]);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNowMs(Date.now()), 1000);

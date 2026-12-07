@@ -172,7 +172,6 @@ export function PlatformProvider({ children }) {
 
     if (user.role === "admin") {
       const [
-        dashRes,
         usersRes,
         teamsRes,
         annRes,
@@ -185,7 +184,6 @@ export function PlatformProvider({ children }) {
         ratingRes,
         auditRes,
       ] = await Promise.all([
-        apiFetch("/api/admin/dashboard"),
         apiFetch("/api/admin/users?limit=50"),
         apiFetch("/api/admin/teams?limit=50"),
         apiFetch("/api/admin/announcements?limit=50"),
@@ -199,24 +197,24 @@ export function PlatformProvider({ children }) {
         apiFetch("/api/admin/audit-log?limit=50"),
       ]);
 
+      // Only decrypt open-session codes on bootstrap; closed session records load on demand.
       const rawSessions = attRes.ok ? (attRes.data.items ?? []) : [];
-      const sessionsToFetch = rawSessions.filter((s, idx) => !s.closedAt || idx < 15);
-      const detailResults = await Promise.all(
-        sessionsToFetch.map((s) => apiFetch(`/api/admin/attendance/${s.id}?limit=50`)),
+      const openSessions = rawSessions.filter((s) => !s.closedAt);
+      const openDetails = await Promise.all(
+        openSessions.map((s) => apiFetch(`/api/admin/attendance/${s.id}?limit=50`)),
       );
-      const detailById = new Map();
-      sessionsToFetch.forEach((s, idx) => {
-        if (detailResults[idx]?.ok) {
-          detailById.set(s.id, detailResults[idx].data);
-        }
+      const openDetailById = new Map();
+      openSessions.forEach((s, idx) => {
+        if (openDetails[idx]?.ok) openDetailById.set(s.id, openDetails[idx].data);
       });
 
       const attendanceSessions = rawSessions.map((s) => {
-        const detail = detailById.get(s.id);
+        const detail = openDetailById.get(s.id);
         return {
           ...s,
           code: detail?.session?.code ?? s.code ?? null,
           records: detail?.records?.items ?? [],
+          recordsLoaded: Boolean(detail),
         };
       });
 
@@ -263,17 +261,13 @@ export function PlatformProvider({ children }) {
         studentProgressSummaries,
         contests,
         ratingHistory,
-        auditLogs: auditRes.ok
-          ? (auditRes.data.items ?? [])
-          : dashRes.ok
-            ? (dashRes.data.recentActivity ?? [])
-            : [],
+        auditLogs: auditRes.ok ? (auditRes.data.items ?? []) : [],
       });
       setHydrated(true);
       return user;
     }
 
-    // Active student hydration
+    // Active student hydration — no CF sync / N+1 topic fetches on the critical path
     const [
       dashRes,
       progressRes,
@@ -284,7 +278,6 @@ export function PlatformProvider({ children }) {
       teamRes,
       ratingHistRes,
       notifRes,
-      streakRes,
     ] = await Promise.all([
       apiFetch("/api/dashboard"),
       apiFetch("/api/progress/me"),
@@ -295,27 +288,19 @@ export function PlatformProvider({ children }) {
       apiFetch("/api/teams/me"),
       apiFetch("/api/rating/me/history?limit=50"),
       apiFetch("/api/notifications?limit=50"),
-      apiFetch("/api/streak/me"),
     ]);
 
     const topics = progressRes.ok ? (progressRes.data.topics ?? []) : [];
-    const topicProblemRes = await Promise.all(
-      topics.map((t) => apiFetch(`/api/progress/topics/${t.id}/problems?limit=50`)),
-    );
-
     const problems = [];
     const verifications = {};
-    topicProblemRes.forEach((res) => {
-      if (!res.ok) return;
-      for (const p of res.data.items ?? []) {
-        problems.push({ ...p, status: "published" });
-        verifications[`${user.id}:${p.id}`] = {
-          status: p.status ?? "unsolved",
-          solvedAt: p.solvedAt ?? null,
-          lastCheckedAt: p.lastCheckedAt ?? null,
-        };
-      }
-    });
+    for (const p of progressRes.ok ? (progressRes.data.problems ?? []) : []) {
+      problems.push({ ...p, status: "published" });
+      verifications[`${user.id}:${p.id}`] = {
+        status: p.status ?? "unsolved",
+        solvedAt: p.solvedAt ?? null,
+        lastCheckedAt: p.lastCheckedAt ?? null,
+      };
+    }
 
     const announcements = (annRes.ok ? (annRes.data.items ?? []) : []).map((a) => ({
       ...a,
@@ -365,23 +350,9 @@ export function PlatformProvider({ children }) {
       });
     }
 
-    // Prefetch published results for recent published contests so ResultsView renders immediately
-    const publishedResultContests = contests.filter((c) => c.resultsState === "published").slice(0, 5);
-    const resultFetches = await Promise.all(
-      publishedResultContests.map((c) => apiFetch(`/api/contests/${c.id}/results?limit=50`)),
-    );
+    // Contest results load on demand via loadContestResults (keeps first paint fast).
     const contestResults = {};
     const teamContestResults = {};
-    publishedResultContests.forEach((c, idx) => {
-      const r = resultFetches[idx];
-      if (!r?.ok) return;
-      if (c.mode === "team") {
-        contestResults[c.id] = r.data.members ?? [];
-        teamContestResults[c.id] = r.data.teams ?? [];
-      } else {
-        contestResults[c.id] = r.data.items ?? [];
-      }
-    });
 
     const recentActivity = (dashRes.ok ? (dashRes.data.recentActivity ?? []) : []).map((ev) => ({
       id: ev.id,
@@ -392,7 +363,7 @@ export function PlatformProvider({ children }) {
 
     const studentUser = { ...user, attendedCount };
     const team = teamRes.ok ? teamRes.data : null;
-    const streakData = streakRes.ok ? streakRes.data : dashRes.ok ? dashRes.data.streak : null;
+    const streakData = dashRes.ok ? dashRes.data.streak : null;
 
     setStore({
       ...createEmptyStore(),
@@ -885,16 +856,12 @@ export function PlatformProvider({ children }) {
         title: payload.title,
         body: payload.body,
         type: payload.type,
-        ...(payload.id ? {} : { division: payload.division || "div1" }),
+        division: payload.division === "div2" ? "div2" : "div1",
       };
       const res = payload.id
         ? await apiFetch(`/api/admin/announcements/${payload.id}`, {
             method: "PATCH",
-            body: JSON.stringify({
-              title: payload.title,
-              body: payload.body,
-              type: payload.type,
-            }),
+            body: JSON.stringify(body),
           })
         : await apiFetch("/api/admin/announcements", {
             method: "POST",
@@ -967,18 +934,12 @@ export function PlatformProvider({ children }) {
         scheduledAt: payload.scheduledAt,
         liveUrl: payload.liveUrl?.trim() ? payload.liveUrl.trim() : null,
         resources: payload.resources ?? [],
-        ...(payload.id ? {} : { division: payload.division || "div1" }),
+        division: payload.division === "div2" ? "div2" : "div1",
       };
       const res = payload.id
         ? await apiFetch(`/api/admin/lectures/${payload.id}`, {
             method: "PATCH",
-            body: JSON.stringify({
-              title: payload.title,
-              description: payload.description ?? "",
-              scheduledAt: payload.scheduledAt,
-              liveUrl: payload.liveUrl?.trim() ? payload.liveUrl.trim() : null,
-              resources: payload.resources ?? [],
-            }),
+            body: JSON.stringify(body),
           })
         : await apiFetch("/api/admin/lectures", {
             method: "POST",
@@ -1055,6 +1016,33 @@ export function PlatformProvider({ children }) {
     [hydrate, pushToast],
   );
 
+  const ensureAttendanceDetails = useCallback(async () => {
+    const pending = store.attendanceSessions.filter((s) => !s.recordsLoaded);
+    if (!pending.length) return { ok: true };
+    const details = await Promise.all(
+      pending.map((s) => apiFetch(`/api/admin/attendance/${s.id}?limit=50`)),
+    );
+    const byId = new Map();
+    pending.forEach((s, idx) => {
+      if (details[idx]?.ok) byId.set(s.id, details[idx].data);
+    });
+    if (!byId.size) return { ok: false };
+    setStore((prev) => ({
+      ...prev,
+      attendanceSessions: prev.attendanceSessions.map((s) => {
+        const detail = byId.get(s.id);
+        if (!detail) return s;
+        return {
+          ...s,
+          code: detail.session?.code ?? s.code ?? null,
+          records: detail.records?.items ?? [],
+          recordsLoaded: true,
+        };
+      }),
+    }));
+    return { ok: true };
+  }, [store.attendanceSessions]);
+
   const saveContest = useCallback(
     async (payload) => {
       const existing = payload.id ? store.contests.find((c) => c.id === payload.id) : null;
@@ -1068,22 +1056,12 @@ export function PlatformProvider({ children }) {
         invitationUrl: payload.invitationUrl?.trim() ? payload.invitationUrl.trim() : null,
         startsAt: payload.startsAt,
         durationMinutes: Number(payload.durationMinutes) || (payload.mode === "team" ? 10080 : 120),
-        ...(payload.id ? {} : { division: payload.division || "div1" }),
+        division: payload.division === "div2" ? "div2" : "div1",
       };
       const res = payload.id
         ? await apiFetch(`/api/admin/contests/${payload.id}`, {
             method: "PATCH",
-            body: JSON.stringify({
-              title: payload.title,
-              description: payload.description ?? "",
-              mode: payload.mode === "team" ? "team" : "individual",
-              platform: "codeforces",
-              platformContestId: String(payload.platformContestId).trim(),
-              url: payload.url.trim(),
-              invitationUrl: payload.invitationUrl?.trim() ? payload.invitationUrl.trim() : null,
-              startsAt: payload.startsAt,
-              durationMinutes: Number(payload.durationMinutes) || (payload.mode === "team" ? 10080 : 120),
-            }),
+            body: JSON.stringify(body),
           })
         : await apiFetch("/api/admin/contests", {
             method: "POST",
@@ -1164,20 +1142,18 @@ export function PlatformProvider({ children }) {
     async (payload) => {
       const body = {
         name: payload.name,
-        ...(payload.slug?.trim() ? { slug: payload.slug.trim() } : {}),
+        division: payload.division === "div2" ? "div2" : "div1",
+        ...(payload.slug?.trim()
+          ? { slug: payload.slug.trim() }
+          : payload.id
+            ? {}
+            : { slug: String(payload.name || "").trim() }),
         ...(payload.order !== "" && payload.order !== undefined ? { order: Number(payload.order) } : {}),
-        ...(payload.id ? {} : { division: payload.division || "div1" }),
       };
       const res = payload.id
         ? await apiFetch(`/api/admin/topics/${payload.id}`, {
             method: "PATCH",
-            body: JSON.stringify({
-              name: payload.name,
-              ...(payload.slug?.trim() ? { slug: payload.slug.trim() } : {}),
-              ...(payload.order !== "" && payload.order !== undefined
-                ? { order: Number(payload.order) }
-                : {}),
-            }),
+            body: JSON.stringify(body),
           })
         : await apiFetch("/api/admin/topics", {
             method: "POST",
@@ -1333,6 +1309,7 @@ export function PlatformProvider({ children }) {
       deleteLecture,
       startAttendanceSession,
       closeAttendanceSession,
+      ensureAttendanceDetails,
       saveContest,
       deleteContest,
       fetchContestResults,
@@ -1378,6 +1355,7 @@ export function PlatformProvider({ children }) {
       deleteLecture,
       startAttendanceSession,
       closeAttendanceSession,
+      ensureAttendanceDetails,
       saveContest,
       deleteContest,
       fetchContestResults,

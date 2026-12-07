@@ -6,10 +6,12 @@ import { PlatformShell } from "@/components/layout/PlatformShell.js";
 import { PageHeader } from "@/components/layout/AppShell.js";
 import { Badge } from "@/components/ui/Badge.js";
 import { Button, ButtonLink } from "@/components/ui/Button.js";
+import { DivisionField } from "@/components/ui/DivisionField.js";
 import { Field } from "@/components/ui/Field.js";
 import { Modal } from "@/components/ui/Modal.js";
 import { ResponsiveTable } from "@/components/ui/ResponsiveTable.js";
 import { usePlatform } from "@/components/providers/PlatformProvider.js";
+import { divisionLabel } from "@/lib/domain/division.js";
 import { formatDateTime, statusToTone } from "@/lib/status.js";
 
 const EMPTY_CONTEST = {
@@ -17,6 +19,7 @@ const EMPTY_CONTEST = {
   title: "",
   description: "",
   mode: "individual",
+  division: "div1",
   platformContestId: "",
   url: "",
   invitationUrl: "",
@@ -45,6 +48,7 @@ export default function AdminContestsPage() {
       title: c.title,
       description: c.description,
       mode: c.mode,
+      division: c.division === "div2" ? "div2" : "div1",
       platformContestId: c.platformContestId,
       url: c.url,
       invitationUrl: c.invitationUrl ?? "",
@@ -81,7 +85,7 @@ export default function AdminContestsPage() {
     >
       <PageHeader
         title="Manage Contests"
-        description="Configure Individual and week-long Group Codeforces contests."
+        description="Configure Division 1 / Division 2 contests for Individual and Group tracks."
         actions={
           <Button onClick={openCreate}>
             <Plus aria-hidden="true" size={16} />
@@ -108,6 +112,11 @@ export default function AdminContestsPage() {
                 </div>
               </div>
             ),
+          },
+          {
+            key: "division",
+            header: "Division",
+            render: (c) => <Badge tone="neutral">{divisionLabel(c.division)}</Badge>,
           },
           {
             key: "mode",
@@ -168,6 +177,12 @@ export default function AdminContestsPage() {
             onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
             error={formError}
             placeholder="e.g. NCC_DSA Weekly Contest #05"
+          />
+
+          <DivisionField
+            value={form.division}
+            onChange={(division) => setForm((f) => ({ ...f, division }))}
+            hint="Only students in this division will see the contest."
           />
 
           <div className="grid gap-3 sm:grid-cols-2">

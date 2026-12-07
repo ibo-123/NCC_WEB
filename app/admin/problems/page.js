@@ -11,6 +11,7 @@ import { Modal } from "@/components/ui/Modal.js";
 import { SearchInput } from "@/components/ui/SearchInput.js";
 import { ResponsiveTable } from "@/components/ui/ResponsiveTable.js";
 import { usePlatform } from "@/components/providers/PlatformProvider.js";
+import { divisionLabel } from "@/lib/domain/division.js";
 import { statusToTone } from "@/lib/status.js";
 
 const EMPTY_PROBLEM = {
@@ -31,6 +32,7 @@ export default function AdminProblemsPage() {
   const [query, setQuery] = useState("");
   const [topicFilter, setTopicFilter] = useState("all");
   const [platformFilter, setPlatformFilter] = useState("all");
+  const [divisionFilter, setDivisionFilter] = useState("all");
   const [formOpen, setFormOpen] = useState(false);
   const [form, setForm] = useState(EMPTY_PROBLEM);
   const [formError, setFormError] = useState("");
@@ -41,10 +43,11 @@ export default function AdminProblemsPage() {
     return store.problems.filter((p) => {
       if (topicFilter !== "all" && p.topicId !== topicFilter) return false;
       if (platformFilter !== "all" && p.platform !== platformFilter) return false;
+      if (divisionFilter !== "all" && p.division !== divisionFilter) return false;
       if (q && !p.title.toLowerCase().includes(q)) return false;
       return true;
     });
-  }, [store.problems, query, topicFilter, platformFilter]);
+  }, [store.problems, query, topicFilter, platformFilter, divisionFilter]);
 
   function openCreate() {
     setForm({ ...EMPTY_PROBLEM, topicId: store.topics[0]?.id ?? "dp" });
@@ -90,7 +93,7 @@ export default function AdminProblemsPage() {
     >
       <PageHeader
         title="Practice Problems"
-        description="Manage Codeforces and LeetCode problems assigned to curriculum topics."
+        description="Manage Codeforces and LeetCode problems. Division is inherited from the selected topic."
         actions={
           <Button onClick={openCreate}>
             <Plus aria-hidden="true" size={16} />
@@ -102,6 +105,16 @@ export default function AdminProblemsPage() {
       <div className="flex flex-wrap items-center gap-3">
         <SearchInput value={query} onChange={setQuery} placeholder="Search problem title..." label="Search problems" />
         <select
+          aria-label="Filter by division"
+          value={divisionFilter}
+          onChange={(e) => setDivisionFilter(e.target.value)}
+          className="h-10 rounded-[2px] border border-border-strong bg-surface px-3 font-mono text-[13px] text-fg"
+        >
+          <option value="all">All divisions</option>
+          <option value="div1">Division 1</option>
+          <option value="div2">Division 2</option>
+        </select>
+        <select
           aria-label="Filter by topic"
           value={topicFilter}
           onChange={(e) => setTopicFilter(e.target.value)}
@@ -110,7 +123,7 @@ export default function AdminProblemsPage() {
           <option value="all">All topics</option>
           {store.topics.map((t) => (
             <option key={t.id} value={t.id}>
-              {t.name}
+              {t.name} ({divisionLabel(t.division)})
             </option>
           ))}
         </select>
@@ -151,6 +164,11 @@ export default function AdminProblemsPage() {
                 {store.topics.find((t) => t.id === p.topicId)?.name ?? p.topicId}
               </span>
             ),
+          },
+          {
+            key: "division",
+            header: "Division",
+            render: (p) => <Badge tone="neutral">{divisionLabel(p.division)}</Badge>,
           },
           {
             key: "platform",
@@ -223,10 +241,11 @@ export default function AdminProblemsPage() {
               as="select"
               value={form.topicId}
               onChange={(e) => setForm((f) => ({ ...f, topicId: e.target.value }))}
+              hint="Division comes from the topic"
             >
               {store.topics.map((t) => (
                 <option key={t.id} value={t.id}>
-                  {t.name}
+                  {t.name} ({divisionLabel(t.division)})
                 </option>
               ))}
             </Field>

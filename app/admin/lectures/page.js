@@ -6,16 +6,19 @@ import { PlatformShell } from "@/components/layout/PlatformShell.js";
 import { PageHeader } from "@/components/layout/AppShell.js";
 import { Badge } from "@/components/ui/Badge.js";
 import { Button, ButtonLink } from "@/components/ui/Button.js";
+import { DivisionField } from "@/components/ui/DivisionField.js";
 import { Field } from "@/components/ui/Field.js";
 import { Modal } from "@/components/ui/Modal.js";
 import { ResponsiveTable } from "@/components/ui/ResponsiveTable.js";
 import { usePlatform } from "@/components/providers/PlatformProvider.js";
+import { divisionLabel } from "@/lib/domain/division.js";
 import { formatDateTime, statusToTone } from "@/lib/status.js";
 
 const EMPTY_LECTURE = {
   id: null,
   title: "",
   description: "",
+  division: "div1",
   scheduledAt: "2026-10-20T13:00",
   liveUrl: "",
   status: "draft",
@@ -40,6 +43,7 @@ export default function AdminLecturesPage() {
       id: lec.id,
       title: lec.title,
       description: lec.description,
+      division: lec.division === "div2" ? "div2" : "div1",
       scheduledAt: lec.scheduledAt ? lec.scheduledAt.slice(0, 16) : "2026-10-20T13:00",
       liveUrl: lec.liveUrl ?? "",
       status: lec.status,
@@ -96,7 +100,7 @@ export default function AdminLecturesPage() {
     >
       <PageHeader
         title="Manage Lectures"
-        description="Schedule lectures, attach slides and practice links, and open attendance windows."
+        description="Schedule Division 1 / Division 2 lectures, attach resources, and open attendance windows."
         actions={
           <Button onClick={openCreate}>
             <Plus aria-hidden="true" size={16} />
@@ -119,6 +123,11 @@ export default function AdminLecturesPage() {
                 <div className="text-xs text-muted">{l.resources?.length ?? 0} resources</div>
               </div>
             ),
+          },
+          {
+            key: "division",
+            header: "Division",
+            render: (l) => <Badge tone="neutral">{divisionLabel(l.division)}</Badge>,
           },
           {
             key: "scheduledAt",
@@ -185,6 +194,12 @@ export default function AdminLecturesPage() {
             value={form.description}
             onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
             placeholder="Topics covered in this session..."
+          />
+
+          <DivisionField
+            value={form.division}
+            onChange={(division) => setForm((f) => ({ ...f, division }))}
+            hint="Only students in this division will see the lecture."
           />
 
           <div className="grid gap-3 sm:grid-cols-2">

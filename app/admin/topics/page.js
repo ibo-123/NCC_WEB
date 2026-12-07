@@ -4,14 +4,17 @@ import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { PlatformShell } from "@/components/layout/PlatformShell.js";
 import { PageHeader } from "@/components/layout/AppShell.js";
+import { Badge } from "@/components/ui/Badge.js";
 import { Button } from "@/components/ui/Button.js";
+import { DivisionField } from "@/components/ui/DivisionField.js";
 import { Field } from "@/components/ui/Field.js";
 import { Modal } from "@/components/ui/Modal.js";
 import { Callout } from "@/components/ui/Callout.js";
 import { ResponsiveTable } from "@/components/ui/ResponsiveTable.js";
 import { usePlatform } from "@/components/providers/PlatformProvider.js";
+import { divisionLabel } from "@/lib/domain/division.js";
 
-const EMPTY_TOPIC = { id: null, name: "", slug: "", order: "" };
+const EMPTY_TOPIC = { id: null, name: "", slug: "", order: "", division: "div1" };
 
 export default function AdminTopicsPage() {
   const { store, saveTopic, deleteTopic } = usePlatform();
@@ -21,7 +24,13 @@ export default function AdminTopicsPage() {
   const [deleteTarget, setDeleteTarget] = useState(null);
 
   function openCreate() {
-    setForm({ id: null, name: "", slug: "", order: String(store.topics.length + 1) });
+    setForm({
+      id: null,
+      name: "",
+      slug: "",
+      order: String(store.topics.length + 1),
+      division: "div1",
+    });
     setFormError("");
     setFormOpen(true);
   }
@@ -32,6 +41,7 @@ export default function AdminTopicsPage() {
       name: topic.name,
       slug: topic.slug,
       order: String(topic.order ?? 1),
+      division: topic.division === "div2" ? "div2" : "div1",
     });
     setFormError("");
     setFormOpen(true);
@@ -60,7 +70,7 @@ export default function AdminTopicsPage() {
     >
       <PageHeader
         title="Practice Topics"
-        description="Organize DSA curriculum topics and display ordering. Topics containing problems cannot be deleted."
+        description="Organize DSA curriculum topics per division. Topics containing problems cannot be deleted."
         actions={
           <Button onClick={openCreate}>
             <Plus aria-hidden="true" size={16} />
@@ -83,6 +93,11 @@ export default function AdminTopicsPage() {
             key: "name",
             header: "Topic Name",
             render: (t) => <span className="font-semibold text-fg">{t.name}</span>,
+          },
+          {
+            key: "division",
+            header: "Division",
+            render: (t) => <Badge tone="neutral">{divisionLabel(t.division)}</Badge>,
           },
           {
             key: "slug",
@@ -130,6 +145,12 @@ export default function AdminTopicsPage() {
             value={form.name}
             onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
             placeholder="e.g. Segment Trees"
+          />
+
+          <DivisionField
+            value={form.division}
+            onChange={(division) => setForm((f) => ({ ...f, division }))}
+            hint="Problems under this topic stay in the same division."
           />
 
           <div className="grid gap-3 sm:grid-cols-2">

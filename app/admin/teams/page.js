@@ -11,6 +11,7 @@ import { Button, ButtonLink } from "@/components/ui/Button.js";
 import { Modal } from "@/components/ui/Modal.js";
 import { ResponsiveTable } from "@/components/ui/ResponsiveTable.js";
 import { usePlatform } from "@/components/providers/PlatformProvider.js";
+import { divisionLabel } from "@/lib/domain/division.js";
 import { statusToTone } from "@/lib/status.js";
 
 const STATUS_TABS = [
@@ -19,20 +20,28 @@ const STATUS_TABS = [
   { id: "disbanded", label: "Disbanded" },
 ];
 
+const DIVISION_TABS = [
+  { id: "all", label: "All divisions" },
+  { id: "div1", label: "Division 1" },
+  { id: "div2", label: "Division 2" },
+];
+
 export default function AdminTeamsPage() {
   const { store, disbandTeam } = usePlatform();
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [divisionFilter, setDivisionFilter] = useState("all");
   const [disbandTarget, setDisbandTarget] = useState(null);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return store.teams.filter((t) => {
       if (statusFilter !== "all" && t.status !== statusFilter) return false;
+      if (divisionFilter !== "all" && t.division !== divisionFilter) return false;
       if (q && !t.name.toLowerCase().includes(q) && !t.inviteCode.toLowerCase().includes(q)) return false;
       return true;
     });
-  }, [store.teams, query, statusFilter]);
+  }, [store.teams, query, statusFilter, divisionFilter]);
 
   return (
     <PlatformShell
@@ -51,7 +60,15 @@ export default function AdminTeamsPage() {
           placeholder="Search team name or invite code..."
           label="Search teams"
         />
-        <Tabs items={STATUS_TABS} activeId={statusFilter} onChange={setStatusFilter} ariaLabel="Filter teams" />
+        <div className="flex flex-wrap items-center gap-2">
+          <Tabs
+            items={DIVISION_TABS}
+            activeId={divisionFilter}
+            onChange={setDivisionFilter}
+            ariaLabel="Filter teams by division"
+          />
+          <Tabs items={STATUS_TABS} activeId={statusFilter} onChange={setStatusFilter} ariaLabel="Filter teams" />
+        </div>
       </div>
 
       <ResponsiveTable
@@ -67,6 +84,11 @@ export default function AdminTeamsPage() {
                 {t.name}
               </Link>
             ),
+          },
+          {
+            key: "division",
+            header: "Division",
+            render: (t) => <Badge tone="neutral">{divisionLabel(t.division)}</Badge>,
           },
           {
             key: "inviteCode",

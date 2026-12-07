@@ -13,6 +13,7 @@ export const GET = withApi(
   },
   async ({ actor, correlationId, now, input }) => {
     const forceSync = ["1", "true", "yes"].includes(String(input.query?.refresh ?? "").toLowerCase());
-    return getStreak({ actor, correlationId, now }, { forceSync });
+    // Explicit streak reads may sync CF (rate-limited unless refresh=1).
+    return getStreak({ actor, correlationId, now }, { sync: true, forceSync });
   },
 );

@@ -6,13 +6,22 @@ import { PlatformShell } from "@/components/layout/PlatformShell.js";
 import { PageHeader } from "@/components/layout/AppShell.js";
 import { Badge } from "@/components/ui/Badge.js";
 import { Button } from "@/components/ui/Button.js";
+import { DivisionField } from "@/components/ui/DivisionField.js";
 import { Field } from "@/components/ui/Field.js";
 import { Modal } from "@/components/ui/Modal.js";
 import { ResponsiveTable } from "@/components/ui/ResponsiveTable.js";
 import { usePlatform } from "@/components/providers/PlatformProvider.js";
+import { divisionLabel } from "@/lib/domain/division.js";
 import { formatShortDate, statusToTone } from "@/lib/status.js";
 
-const EMPTY_FORM = { id: null, title: "", type: "general", status: "draft", body: "" };
+const EMPTY_FORM = {
+  id: null,
+  title: "",
+  type: "general",
+  status: "draft",
+  body: "",
+  division: "div1",
+};
 
 export default function AdminAnnouncementsPage() {
   const { store, saveAnnouncement, publishAnnouncement, deleteAnnouncement } = usePlatform();
@@ -34,6 +43,7 @@ export default function AdminAnnouncementsPage() {
       type: item.type,
       status: item.status,
       body: item.body,
+      division: item.division === "div2" ? "div2" : "div1",
     });
     setFormError("");
     setFormOpen(true);
@@ -60,7 +70,7 @@ export default function AdminAnnouncementsPage() {
     >
       <PageHeader
         title="Manage Announcements"
-        description="Draft, publish, edit, or delete cohort-wide announcements."
+        description="Draft, publish, edit, or delete announcements scoped to Division 1 or Division 2."
         actions={
           <Button onClick={openCreate}>
             <Plus aria-hidden="true" size={16} />
@@ -83,6 +93,11 @@ export default function AdminAnnouncementsPage() {
                 <div className="line-clamp-1 max-w-[44ch] text-xs text-muted">{a.body}</div>
               </div>
             ),
+          },
+          {
+            key: "division",
+            header: "Division",
+            render: (a) => <Badge tone="neutral">{divisionLabel(a.division)}</Badge>,
           },
           {
             key: "type",
@@ -134,6 +149,12 @@ export default function AdminAnnouncementsPage() {
             value={form.title}
             onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
             placeholder="Announcement headline"
+          />
+
+          <DivisionField
+            value={form.division}
+            onChange={(division) => setForm((f) => ({ ...f, division }))}
+            hint="Only students in this division will receive the announcement."
           />
 
           <div className="grid gap-3 sm:grid-cols-2">
