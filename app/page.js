@@ -66,15 +66,9 @@ export default function HomePage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
-              <Button onClick={() => router.push("/login")} size="lg">
-                Open Student Portal
+              <ButtonLink href="/login" size="lg">
+                Sign in
                 <ArrowRight aria-hidden="true" size={16} />
-              </Button>
-              <Button onClick={() => router.push("/login")} variant="outline" size="lg">
-                Open Admin Console
-              </Button>
-              <ButtonLink href="/login" variant="ghost" size="lg">
-                Sign in with email
               </ButtonLink>
             </div>
           </div>
