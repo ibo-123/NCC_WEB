@@ -58,7 +58,10 @@ function formatActivityTitle(type) {
 
 async function apiFetch(url, options = {}) {
   const headers = { ...(options.headers ?? {}) };
-  if (options.body !== undefined && !headers["Content-Type"]) {
+  const method = String(options.method ?? "GET").toUpperCase();
+  const isMutating = method !== "GET" && method !== "HEAD" && method !== "OPTIONS";
+  // CSRF requires application/json on every mutating request, including bodyless DELETE.
+  if (isMutating && !headers["Content-Type"] && !headers["content-type"]) {
     headers["Content-Type"] = "application/json";
   }
 

@@ -208,6 +208,7 @@ export default function AdminContestsPage() {
               value={form.platformContestId}
               onChange={(e) => setForm((f) => ({ ...f, platformContestId: e.target.value }))}
               placeholder="e.g. 123456"
+              hint="Numeric ID from /contest/ID or /gym/ID — not an invitation token."
             />
           </div>
 
@@ -216,7 +217,8 @@ export default function AdminContestsPage() {
             type="url"
             value={form.url}
             onChange={(e) => setForm((f) => ({ ...f, url: e.target.value }))}
-            placeholder="https://codeforces.com/contest/123456"
+            placeholder="https://codeforces.com/gym/123456"
+            hint="Use the contest or gym page URL (gyms need Codeforces API keys to fetch)."
           />
 
           <div className="grid gap-3 sm:grid-cols-3">
