@@ -248,7 +248,8 @@ export function PlatformProvider({ children }) {
 
       const contests = (conRes.ok ? (conRes.data.items ?? []) : []).map(normalizeContest);
 
-      setStore({
+      // Preserve on-demand contest standings; hydrate must not wipe loadContestResults.
+      setStore((prev) => ({
         ...createEmptyStore(),
         currentUserId: user.id,
         registrationOpen: Boolean(registrationOpen),
@@ -263,9 +264,11 @@ export function PlatformProvider({ children }) {
         problems: probRes.ok ? (probRes.data.items ?? []) : [],
         studentProgressSummaries,
         contests,
+        contestResults: prev.contestResults ?? {},
+        teamContestResults: prev.teamContestResults ?? {},
         ratingHistory,
         auditLogs: auditRes.ok ? (auditRes.data.items ?? []) : [],
-      });
+      }));
       setHydrated(true);
       return user;
     }
@@ -353,10 +356,6 @@ export function PlatformProvider({ children }) {
       });
     }
 
-    // Contest results load on demand via loadContestResults (keeps first paint fast).
-    const contestResults = {};
-    const teamContestResults = {};
-
     const recentActivity = (dashRes.ok ? (dashRes.data.recentActivity ?? []) : []).map((ev) => ({
       id: ev.id,
       title: formatActivityTitle(ev.type),
@@ -368,7 +367,8 @@ export function PlatformProvider({ children }) {
     const team = teamRes.ok ? teamRes.data : null;
     const streakData = dashRes.ok ? dashRes.data.streak : null;
 
-    setStore({
+    // Preserve on-demand contest standings; hydrate must not wipe loadContestResults.
+    setStore((prev) => ({
       ...createEmptyStore(),
       currentUserId: user.id,
       registrationOpen: Boolean(registrationOpen),
@@ -383,8 +383,8 @@ export function PlatformProvider({ children }) {
       problems,
       verifications,
       contests,
-      contestResults,
-      teamContestResults,
+      contestResults: prev.contestResults ?? {},
+      teamContestResults: prev.teamContestResults ?? {},
       ratingHistory: {
         [user.id]: normalizeRatingItems(ratingHistRes.ok ? ratingHistRes.data.items : []),
       },
@@ -408,7 +408,7 @@ export function PlatformProvider({ children }) {
         sync: streakData?.sync ?? null,
         enabled: Boolean(streakData?.enabled),
       },
-    });
+    }));
     setHydrated(true);
     return studentUser;
   }, []);
@@ -439,22 +439,41 @@ export function PlatformProvider({ children }) {
   // ---- Lazy detail loaders ----
   const loadContestResults = useCallback(async (contestId, isAdmin = false) => {
     if (!contestId) return;
-    const url = isAdmin
-      ? `/api/admin/contests/${contestId}/results?limit=50`
-      : `/api/contests/${contestId}/results?limit=50`;
-    const res = await apiFetch(url);
-    if (!res.ok) return;
+    const base = isAdmin
+      ? `/api/admin/contests/${contestId}/results`
+      : `/api/contests/${contestId}/results`;
+
+    // Individual mode is paginated; walk pages up to MAX_LIMIT per request.
+    let page = 1;
+    let members = [];
+    let teams = null;
+    let totalPages = 1;
+    do {
+      const res = await apiFetch(`${base}?limit=100&page=${page}`);
+      if (!res.ok) return;
+      if (Array.isArray(res.data.members)) {
+        members = res.data.members;
+        teams = res.data.teams ?? teams;
+        break;
+      }
+      const items = res.data.items ?? [];
+      members = page === 1 ? items : members.concat(items);
+      teams = res.data.teams ?? teams;
+      totalPages = res.data.pagination?.totalPages ?? 1;
+      page += 1;
+    } while (page <= totalPages && page <= 20);
+
     setStore((prev) => ({
       ...prev,
       contestResults: {
         ...prev.contestResults,
-        [contestId]: res.data.members ?? res.data.items ?? [],
+        [contestId]: members,
       },
-      ...(res.data.teams
+      ...(teams
         ? {
             teamContestResults: {
               ...prev.teamContestResults,
-              [contestId]: res.data.teams,
+              [contestId]: teams,
             },
           }
         : {}),
@@ -1161,8 +1180,13 @@ export function PlatformProvider({ children }) {
       if (!res.ok) {
         return { ok: false, error: res.error.message };
       }
-      await Promise.all([hydrate(), loadContestResults(contestId, true)]);
-      pushToast("ok", "Results fetched successfully", `${res.data.matched} participants matched.`);
+      await hydrate();
+      await loadContestResults(contestId, true);
+      pushToast(
+        "ok",
+        "Results fetched successfully",
+        `${res.data.matched} matched · ${res.data.processed ?? 0} total rows.`,
+      );
       return { ok: true, summary: res.data };
     },
     [hydrate, loadContestResults, pushToast],
@@ -1178,7 +1202,8 @@ export function PlatformProvider({ children }) {
         pushToast("bad", "Publish failed", res.error.message);
         return { ok: false, error: res.error.message };
       }
-      await Promise.all([hydrate(), loadContestResults(contestId, true)]);
+      await hydrate();
+      await loadContestResults(contestId, true);
       pushToast("ok", "Results published", "Standings are now visible to students.");
       return { ok: true };
     },

@@ -206,8 +206,8 @@ export function ResultsView({ initialMode = "individual", contestIdProp = null }
             <ResponsiveTable
               caption={`${activeContest.title} team standings`}
               rows={pageRows}
-              rowKey={(row) => row.teamId}
-              highlight={(row) => Boolean(currentTeam && row.teamId === currentTeam.id)}
+              rowKey={(row) => row.partyKey ?? row.teamId ?? row.teamName}
+              highlight={(row) => Boolean(row.isMine || (currentTeam && row.teamId === currentTeam.id))}
               empty="No teams match your search."
               columns={[
                 {
@@ -220,20 +220,25 @@ export function ResultsView({ initialMode = "individual", contestIdProp = null }
                   key: "teamName",
                   header: "Team",
                   render: (row) => (
-                    <span className="inline-flex items-center gap-2 font-semibold text-fg">
-                      {row.teamName}
-                      {currentTeam && row.teamId === currentTeam.id ? <Badge tone="info">Your team</Badge> : null}
+                    <span className="inline-flex flex-col gap-0.5">
+                      <span className="inline-flex items-center gap-2 font-semibold text-fg">
+                        {row.teamName}
+                        {row.isMine || (currentTeam && row.teamId === currentTeam.id) ? (
+                          <Badge tone="info">Your team</Badge>
+                        ) : null}
+                      </span>
+                      {Array.isArray(row.handles) && row.handles.length > 0 ? (
+                        <code className="font-mono text-[11px] text-muted">{row.handles.join(", ")}</code>
+                      ) : null}
                     </span>
                   ),
                 },
                 {
-                  key: "matched",
-                  header: "Members Matched",
+                  key: "members",
+                  header: "Members",
                   align: "right",
                   render: (row) => (
-                    <span className="font-mono text-fg-2 tabular-nums">
-                      {row.matchedMembers} / {row.memberCount}
-                    </span>
+                    <span className="font-mono text-fg-2 tabular-nums">{row.memberCount}</span>
                   ),
                 },
                 {
@@ -254,7 +259,7 @@ export function ResultsView({ initialMode = "individual", contestIdProp = null }
             <ResponsiveTable
               caption={`${activeContest.title} standings`}
               rows={pageRows}
-              rowKey={(row) => `${row.userId}-${row.rank}`}
+              rowKey={(row) => `${row.userId ?? "ext"}-${row.handle}-${row.rank}`}
               highlight={(row) => Boolean(currentUser && row.userId === currentUser.id)}
               empty="No participants match your search."
               columns={[
@@ -269,8 +274,9 @@ export function ResultsView({ initialMode = "individual", contestIdProp = null }
                   header: "Student",
                   render: (row) => (
                     <span className="inline-flex items-center gap-2 font-semibold text-fg">
-                      {row.name}
+                      {row.registered === false ? row.handle : row.name}
                       {currentUser && row.userId === currentUser.id ? <Badge tone="info">You</Badge> : null}
+                      {row.registered === false ? <Badge tone="neutral">External</Badge> : null}
                     </span>
                   ),
                 },

@@ -171,7 +171,7 @@ describe("Teams, Problem Progress, and Contests services", () => {
     await expect(deleteTopic(adminCtx, topic.id)).resolves.toEqual({ id: topic.id });
   });
 
-  it("fetches Codeforces standings, aggregates team contest points, publishes, and refuses overwrites", async () => {
+  it("fetches Codeforces party standings for team contests, publishes, and refuses overwrites", async () => {
     const now = new Date("2026-10-28T17:00:00Z");
     const admin = await User.create({
       name: "Admin",
@@ -218,14 +218,27 @@ describe("Teams, Problem Progress, and Contests services", () => {
 
     const fetched = await fetchResults(adminCtx, contest.id, {
       fetchContestStandingsImpl: async () => [
-        { handle: "ALPHA_CF", rank: 1, points: 400, penalty: 25 },
-        { handle: "beta_cf", rank: 2, points: 300, penalty: 30 },
-        { handle: "outsider_cf", rank: 3, points: 200, penalty: 10 },
+        {
+          teamName: "Sheba",
+          platformTeamId: 101,
+          handles: ["ALPHA_CF", "beta_cf"],
+          rank: 1,
+          points: 700,
+          penalty: 55,
+        },
+        {
+          teamName: "Outsiders",
+          platformTeamId: 202,
+          handles: ["outsider_cf"],
+          rank: 2,
+          points: 200,
+          penalty: 10,
+        },
       ],
     });
     expect(fetched.matched).toBe(2);
     expect(fetched.unmatchedHandles).toEqual(["outsider_cf"]);
-    expect(fetched.teamsMatched).toBe(1);
+    expect(fetched.teamsMatched).toBe(2);
 
     await publishResults(adminCtx, contest.id);
 
@@ -239,10 +252,28 @@ describe("Teams, Problem Progress, and Contests services", () => {
       contest.id,
       {},
     );
-    expect(studentStandings.teams).toHaveLength(1);
-    expect(studentStandings.teams[0].points).toBe(700);
-    expect(studentStandings.teams[0].penalty).toBe(55);
-    expect(studentStandings.teams[0].isMine).toBe(true);
-    expect(studentStandings.members).toHaveLength(2);
+    expect(studentStandings.teams).toHaveLength(2);
+    expect(studentStandings.teams[0]).toMatchObject({
+      teamName: "Sheba",
+      points: 700,
+      penalty: 55,
+      rank: 1,
+      isMine: true,
+      handles: ["ALPHA_CF", "beta_cf"],
+    });
+    expect(studentStandings.teams[1]).toMatchObject({
+      teamName: "Outsiders",
+      rank: 2,
+      isMine: false,
+    });
+    expect(studentStandings.members).toHaveLength(3);
+    const outsider = studentStandings.members.find((m) => m.handle === "outsider_cf");
+    expect(outsider).toMatchObject({
+      registered: false,
+      userId: null,
+      name: "outsider_cf",
+      rank: 2,
+      points: 200,
+    });
   });
 });

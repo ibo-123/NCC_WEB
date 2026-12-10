@@ -49,7 +49,7 @@ export default function AdminResultsPage() {
     >
       <PageHeader
         title="Contest Results Pipeline"
-        description="Fetch Codeforces standings, inspect matched handles and unmatched participants, then publish final standings."
+        description="Fetch Codeforces standings (including handles not registered on the site), inspect matches, then publish final standings."
       />
 
       <Card className="flex flex-wrap items-end justify-between gap-4">
@@ -132,17 +132,29 @@ export default function AdminResultsPage() {
             </Callout>
           ) : null}
 
-          {contest.mode === "team" && teamRows.length > 0 ? (
+          {contest.mode === "team" ? (
             <ResponsiveTable
-              caption="Derived team standings"
+              caption="Codeforces team standings"
               rows={teamRows}
-              rowKey={(r) => r.teamId}
+              rowKey={(r) => r.partyKey ?? r.teamId ?? r.teamName}
+              empty="Fetch standings from Codeforces to preview team rows."
               columns={[
                 { key: "rank", header: "Rank", align: "right", render: (r) => <strong className="font-mono">#{r.rank}</strong> },
-                { key: "team", header: "Team", render: (r) => <span className="font-semibold">{r.teamName}</span> },
+                {
+                  key: "team",
+                  header: "Team",
+                  render: (r) => (
+                    <span className="inline-flex flex-col gap-0.5">
+                      <span className="font-semibold">{r.teamName}</span>
+                      {Array.isArray(r.handles) && r.handles.length > 0 ? (
+                        <code className="font-mono text-[11px] text-muted">{r.handles.join(", ")}</code>
+                      ) : null}
+                    </span>
+                  ),
+                },
                 {
                   key: "matched",
-                  header: "Matched Members",
+                  header: "Matched",
                   align: "right",
                   render: (r) => (
                     <span className="font-mono tabular-nums">
@@ -152,24 +164,49 @@ export default function AdminResultsPage() {
                 },
                 { key: "points", header: "Points", align: "right", render: (r) => <strong className="font-mono tabular-nums">{r.points}</strong> },
                 { key: "penalty", header: "Penalty", align: "right", render: (r) => <span className="font-mono tabular-nums">{r.penalty}</span> },
+                {
+                  key: "status",
+                  header: "Match",
+                  render: (r) =>
+                    r.registered || r.teamId ? (
+                      <Badge tone="success">NCC team</Badge>
+                    ) : (
+                      <Badge tone="neutral">external</Badge>
+                    ),
+                },
               ]}
             />
-          ) : null}
-
-          <ResponsiveTable
-            caption="Matched participant rows"
-            rows={rows}
-            rowKey={(r) => `${r.userId}-${r.rank}`}
-            empty="Fetch standings from Codeforces to preview matched rows."
-            columns={[
-              { key: "rank", header: "Rank", align: "right", render: (r) => <strong className="font-mono">#{r.rank}</strong> },
-              { key: "name", header: "Student", render: (r) => <span className="font-semibold">{r.name}</span> },
-              { key: "handle", header: "Codeforces Handle", render: (r) => <code className="font-mono text-xs">{r.handle}</code> },
-              { key: "points", header: "Points", align: "right", render: (r) => <strong className="font-mono tabular-nums">{r.points}</strong> },
-              { key: "penalty", header: "Penalty", align: "right", render: (r) => <span className="font-mono tabular-nums">{r.penalty}</span> },
-              { key: "status", header: "Match", render: () => <Badge tone="success">matched</Badge> },
-            ]}
-          />
+          ) : (
+            <ResponsiveTable
+              caption="Participant standings"
+              rows={rows}
+              rowKey={(r) => `${r.userId ?? "ext"}-${r.handle}-${r.rank}`}
+              empty="Fetch standings from Codeforces to preview rows."
+              columns={[
+                { key: "rank", header: "Rank", align: "right", render: (r) => <strong className="font-mono">#{r.rank}</strong> },
+                {
+                  key: "name",
+                  header: "Student",
+                  render: (r) => (
+                    <span className="font-semibold">{r.registered ? r.name : r.handle}</span>
+                  ),
+                },
+                { key: "handle", header: "Codeforces Handle", render: (r) => <code className="font-mono text-xs">{r.handle}</code> },
+                { key: "points", header: "Points", align: "right", render: (r) => <strong className="font-mono tabular-nums">{r.points}</strong> },
+                { key: "penalty", header: "Penalty", align: "right", render: (r) => <span className="font-mono tabular-nums">{r.penalty}</span> },
+                {
+                  key: "status",
+                  header: "Match",
+                  render: (r) =>
+                    r.registered ? (
+                      <Badge tone="success">matched</Badge>
+                    ) : (
+                      <Badge tone="neutral">external</Badge>
+                    ),
+                },
+              ]}
+            />
+          )}
 
           <Modal
             open={confirmPublish}
